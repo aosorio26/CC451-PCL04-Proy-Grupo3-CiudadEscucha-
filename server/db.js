@@ -16,9 +16,18 @@ if (embedded) {
 } else {
   if (!/^postgres(ql)?:\/\//.test(url)) throw Error('DATABASE_URL debe ser una URL PostgreSQL.');
   const connection = new URL(url);
-  if (process.env.PGSSLROOTCERT) for (const key of ['sslmode','sslrootcert','sslcert','sslkey']) connection.searchParams.delete(key);
+  // Railway accepts the PEM directly; a certificate file remains supported locally.
+  const inlineCA = process.env.SUPABASE_CA_CERT?.trim().replace(/\\n/g, '\n');
+  const ca = inlineCA || (process.env.PGSSLROOTCERT
+    ? readFileSync(process.env.PGSSLROOTCERT, 'utf8') : undefined);
+  if (ca) {
+    // pg-connection-string can replace the entire explicit SSL object.
+    for (const key of [...connection.searchParams.keys()]) {
+      if (key.toLowerCase().startsWith('ssl') || key.toLowerCase() === 'uselibpqcompat') connection.searchParams.delete(key);
+    }
+  }
   pool = new pg.Pool({ connectionString: connection.toString(), max: Number(process.env.DB_POOL_MAX || 5), connectionTimeoutMillis: 10000, idleTimeoutMillis: 30000,
-    ...(process.env.PGSSLROOTCERT ? {ssl: {rejectUnauthorized: true, ca: readFileSync(process.env.PGSSLROOTCERT, 'utf8')}} : {}) });
+    ...(ca ? {ssl: {rejectUnauthorized: true, ca}} : {}) });
   pool.on('error', () => console.error('Conexión PostgreSQL interrumpida.'));
 }
 export function postgresSQL(sql) {

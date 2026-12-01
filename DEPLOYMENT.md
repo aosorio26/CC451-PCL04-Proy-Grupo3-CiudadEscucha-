@@ -18,6 +18,7 @@ Las fotos y los avatares sobreviven a reinicios y nuevas versiones porque se sir
 |---|---|
 | `DATABASE_URL` | Obligatoria. URL PostgreSQL de Supabase; nunca `VITE_DATABASE_URL`. |
 | `DB_POOL_MAX` | Máximo de conexiones por proceso, predeterminado 5. |
+| `SUPABASE_CA_CERT` | PEM completo del certificado CA de Supabase. Admite saltos de línea reales o `\n` escapados. Tiene prioridad sobre `PGSSLROOTCERT`; mantiene `rejectUnauthorized: true`. |
 | `PGSSLROOTCERT` | Opcional: ruta del certificado raíz de Supabase, si no lo reconoce el almacén del sistema. Verificación TLS permanece activada. |
 | `PORT` | Puerto proporcionado por Railway. No fijarlo a 3000 en sus variables; la app lo lee. Localmente, 3000 por defecto. |
 | `HOST` | `0.0.0.0` para Railway (predeterminado). |
@@ -45,7 +46,7 @@ Ejemplo deliberadamente sin credenciales:
 DATABASE_URL=postgresql://USUARIO:CONTRASENA@HOST:5432/postgres?sslmode=verify-full
 ```
 
-Codifica los caracteres especiales de la contraseña como componentes de URL. Si necesitas la CA, descarga el certificado de Supabase, mantenlo fuera de Git y configura `PGSSLROOTCERT`. No desactives la verificación de certificados para resolver un error TLS. Habilita SSL Enforcement en Supabase cuando gestiones el servicio real. Para PostgreSQL local sin TLS, usa una URL de `127.0.0.1` sin `sslmode`.
+Codifica los caracteres especiales de la contraseña como componentes de URL. Si necesitas la CA, descarga el certificado de Supabase y pega el PEM completo (incluidas las líneas BEGIN/END CERTIFICATE) en la variable `SUPABASE_CA_CERT` de Railway. No lo pegues en el repositorio. También puedes usar un archivo mediante `PGSSLROOTCERT`; se utiliza cuando `SUPABASE_CA_CERT` está vacía o ausente. Al disponer de una CA explícita, se eliminan de la URL todos los parámetros `ssl*` y `uselibpqcompat` antes de pasarla a PostgreSQL, evitando que sustituyan `{ ca, rejectUnauthorized: true }`. Sin ninguna CA explícita, se conserva la configuración original de la URL y la ejecución local. No desactives la verificación de certificados para resolver un error TLS. Habilita SSL Enforcement en Supabase cuando gestiones el servicio real. Para PostgreSQL local sin TLS, usa una URL de `127.0.0.1` sin `sslmode`.
 
 Fuentes: [conexiones Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres), [TLS y SSL Enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement), [certificado y conexión](https://supabase.com/docs/guides/database/psql).
 
