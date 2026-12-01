@@ -1,0 +1,14 @@
+node_modules
+data
+.env
+.git
+test-results
+docs/capturas
+
+.env.*
+!.env.example
+*.dump
+*.pem
+*.key
+*.log
+backups/

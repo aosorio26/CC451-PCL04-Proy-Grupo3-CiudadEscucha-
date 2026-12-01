@@ -1,0 +1,87 @@
+import { randomUUID } from "node:crypto";
+import { all, one, run, transaction } from "./db.js";
+import { reportSchema, defaults } from "./domain.js";
+export const now = () => new Date().toISOString();
+export async function notify(userId, body, reportId = null) {
+  const u = await one("SELECT prefs FROM users WHERE id=?", userId);
+  if (u && JSON.parse(u.prefs).notifications !== false) await run("INSERT INTO notifications(id,user_id,report_id,body,created) VALUES(?,?,?,?,?)", randomUUID(), userId, reportId, body, now());
+}
+export async function publicUser(u) {
+  const prefs = {
+    ...defaults,
+    ...JSON.parse(u.prefs)
+  };
+  const stats = {
+    reports: (await one("SELECT COUNT(*) n FROM reports WHERE user_id=?", u.id)).n,
+    supports: (await one("SELECT COUNT(*) n FROM supports WHERE user_id=?", u.id)).n,
+    following: (await one("SELECT COUNT(*) n FROM follows WHERE user_id=?", u.id)).n,
+    resolved: (await one("SELECT COUNT(*) n FROM reports WHERE user_id=? AND status='Resuelto'", u.id)).n
+  };
+  const validated = (await one("SELECT COUNT(*) n FROM reports WHERE user_id=? AND status IN ('En atención','Resuelto')", u.id)).n;
+  return {
+    id: u.id,
+    name: prefs.publicProfile ? u.name : "Vecino",
+    bio: prefs.publicProfile ? u.bio : "",
+    avatar: prefs.publicProfile ? u.avatar || null : null,
+    role: u.role,
+    stats,
+    points: prefs.achievements ? validated * 10 + stats.supports * 2 + stats.resolved * 5 : null,
+    publicProfile: prefs.publicProfile
+  };
+}
+export async function reportView(r, user) {
+  return {
+    ...r,
+    author: await publicUser(await one("SELECT * FROM users WHERE id=?", r.user_id)),
+    supports: (await one("SELECT COUNT(*) n FROM supports WHERE report_id=?", r.id)).n,
+    comments: (await one("SELECT COUNT(*) n FROM comments WHERE report_id=? AND hidden=0", r.id)).n,
+    supported: !!(await one("SELECT 1 FROM supports WHERE report_id=? AND user_id=?", r.id, user?.id || "")),
+    following: !!(await one("SELECT 1 FROM follows WHERE report_id=? AND user_id=?", r.id, user?.id || ""))
+  };
+}
+export async function listReports(user) {
+  // Batch the list: avoid ten network round-trips per report on a cloud database.
+  const [reports,users,supports,follows,comments] = await Promise.all([
+    all("SELECT * FROM reports ORDER BY created DESC"),all("SELECT id,name,prefs,bio,avatar,role FROM users"),all("SELECT * FROM supports"),all("SELECT * FROM follows"),all("SELECT report_id FROM comments WHERE hidden=0")
+  ]);
+  const count=(rows,key)=>{const m=new Map();for(const r of rows)m.set(r[key],(m.get(r[key])||0)+1);return m;};
+  const created=count(reports,'user_id'), backed=count(supports,'user_id'), followed=count(follows,'user_id'), resolved=count(reports.filter(r=>r.status==='Resuelto'),'user_id'), validated=count(reports.filter(r=>['En atención','Resuelto'].includes(r.status)),'user_id');
+  const authors=new Map(users.map(u=>{const p={...defaults,...JSON.parse(u.prefs)};return [u.id,{id:u.id,name:p.publicProfile?u.name:'Vecino',bio:p.publicProfile?u.bio:'',avatar:p.publicProfile?u.avatar:null,role:u.role,publicProfile:p.publicProfile,stats:{reports:created.get(u.id)||0,supports:backed.get(u.id)||0,following:followed.get(u.id)||0,resolved:resolved.get(u.id)||0},points:p.achievements?(validated.get(u.id)||0)*10+(backed.get(u.id)||0)*2+(resolved.get(u.id)||0)*5:null}];}));
+  const supportCounts=count(supports,'report_id'), commentCounts=count(comments,'report_id'), mine=new Set(supports.filter(s=>s.user_id===user?.id).map(s=>s.report_id)), watching=new Set(follows.filter(s=>s.user_id===user?.id).map(s=>s.report_id));
+  return reports.map(r=>({...r,author:authors.get(r.user_id),supports:supportCounts.get(r.id)||0,comments:commentCounts.get(r.id)||0,supported:mine.has(r.id),following:watching.has(r.id)}));
+}
+export async function duplicates(draft) {
+  return (await all("SELECT id,title,district,status,lat,lng FROM reports WHERE category=? AND district=? AND status NOT IN ('Rechazado','Resuelto')", draft.category, draft.district)).filter(r => Math.hypot((r.lat - draft.lat) * 111, (r.lng - draft.lng) * 109) < 0.7);
+}
+export async function createReport(user, payload) {
+  const d = reportSchema.parse(payload);
+  return await transaction(async () => {
+    await one("SELECT id FROM users WHERE id=? FOR UPDATE", user.id);
+    if (d.request_key) {
+      const existing = await one("SELECT * FROM reports WHERE user_id=? AND request_key=?", user.id, d.request_key);
+      if (existing) return existing;
+    }
+    const id = randomUUID();
+    await run("INSERT INTO reports(id,user_id,title,description,category,district,address,lat,lng,urgency,photo,photo_alt,created,request_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", id, user.id, d.title, d.description, d.category, d.district, d.address, d.lat, d.lng, d.urgency, d.photo || null, d.photo_alt, now(), d.request_key || null);
+    await run("INSERT INTO history(report_id,user_id,status,note,created) VALUES(?,?,?,?,?)", id, user.id, "Reportado", "Publicado por el vecino", now());
+    await run("INSERT INTO follows VALUES(?,?)", user.id, id);
+    return await one("SELECT * FROM reports WHERE id=?", id);
+  });
+}
+export async function updateStatus(user, id, status, note, assigned) {
+  return await transaction(async () => {
+    const r = await one("SELECT * FROM reports WHERE id=?", id);
+    if (!r) throw Object.assign(new Error("Incidencia no encontrada."), {
+      status: 404
+    });
+    if (assigned && !(await one("SELECT id FROM users WHERE id=? AND role IN ('operador','administrador')", assigned))) throw Object.assign(new Error("Operador no válido."), {
+      status: 400
+    });
+    await run("UPDATE reports SET status=?,assigned=? WHERE id=?", status, assigned || null, id);
+    await run("INSERT INTO history(report_id,user_id,status,note,created) VALUES(?,?,?,?,?)", id, user.id, status, note, now());
+    for (const f of await all("SELECT user_id FROM follows WHERE report_id=? UNION SELECT user_id FROM reports WHERE id=?", id, id)) {
+      if (f.user_id !== user.id) await notify(f.user_id, `${r.title}: ${status}. Actualización del equipo de demostración.`, id);
+    }
+    return await one("SELECT * FROM reports WHERE id=?", id);
+  });
+}
