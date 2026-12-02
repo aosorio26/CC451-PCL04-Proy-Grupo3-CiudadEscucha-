@@ -1,4 +1,8 @@
-# Ciudad Escucha · PostgreSQL y Railway
+# Ciudad Escucha · PC04
+
+Actualización en `mejoras-pc04`, pendiente de revisión y autorización antes de fusionar o desplegar. Consulta [historias, criterios y matriz PC04](docs/pc04-trazabilidad.md) y [arquitectura C4](docs/arquitectura.md). La [tabla de validación PC04](docs/validacion-pc04.md) separa pruebas realizadas y comprobaciones manuales.
+
+Esta versión añade búsqueda PostgreSQL, eliminación lógica por roles, archivo y restauración, poses contextuales del kit y estilos compartidos con soporte de modo oscuro. Las instrucciones antiguas de seed/importación describen la entrega previa: **no ejecutarlas sobre el servicio existente**. Para pruebas PC04 usa exclusivamente el servidor aislado indicado en la matriz.
 
 PWA cívica de Lima con reportes, mapa, seguimiento, comunidad, perfiles, avatares, gestión por roles, asistente y modo de voz. Esta entrega conserva las funciones existentes y prepara su alojamiento en Railway con PostgreSQL de Supabase. No se ha desplegado ningún servicio.
 

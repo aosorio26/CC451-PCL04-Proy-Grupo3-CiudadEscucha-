@@ -1,56 +1,43 @@
-# Arquitectura C4 actual
+# Arquitectura C4 · PC04
 
-## Nivel 1 Contexto
-
+## Contexto
 ```mermaid
 C4Context
-  title Ciudad Escucha Contexto PC3
-  Person(ciudadano, "Ciudadano o vecino", "Reporta y colabora desde una cuenta propia")
-  Person(operador, "Operador de demostración", "Revisa y actualiza estados")
-  Person(admin, "Administrador", "Gestiona permisos")
-  System(app, "Ciudad Escucha", "PWA colaborativa para Lima")
-  System_Ext(llm, "Groq o Gemini", "Sugerencias IA con consentimiento")
-  System_Ext(osm, "OpenStreetMap", "Cartografía pública")
-  System_Ext(voz, "Servicios de voz del navegador", "STT y TTS según disponibilidad")
-  Rel(ciudadano, app, "Publica, sigue, comenta y personaliza", "HTTPS")
-  Rel(operador, app, "Gestiona incidencias", "HTTPS")
-  Rel(admin, app, "Asigna roles", "HTTPS")
-  Rel(app, llm, "Solicita sugerencias, nunca escritura directa", "HTTPS")
-  Rel(app, osm, "Consulta teselas con atribución", "HTTPS")
-  Rel(app, voz, "Dictado voluntario y lectura con control", "Web Speech")
+  title Ciudad Escucha: contexto
+  Person(vecino, "Ciudadano", "Reporta, consulta, colabora y usa voz")
+  Person(equipo, "Operador / administrador", "Gestiona, archiva y restaura según permisos")
+  System(app, "Ciudad Escucha", "PWA con identidad y asistente personalizables")
+  System_Ext(llm, "Groq / OpenAI / Gemini", "Sugerencias de borrador, nunca escrituras directas")
+  System_Ext(mapa, "OpenStreetMap", "Teselas y geocodificación")
+  Rel(vecino, app, "Utiliza", "HTTPS")
+  Rel(equipo, app, "Gestiona", "HTTPS")
+  Rel(app, llm, "Solicita propuestas con consentimiento", "HTTPS")
+  Rel(app, mapa, "Consulta ubicación", "HTTPS")
 ```
 
-## Nivel 2 Contenedores
-
+## Contenedores
 ```mermaid
 C4Container
-  title Ciudad Escucha Contenedores PC3
-  Person(vecino, "Lucía y Julio", "Sesiones independientes")
-  Person(staff, "Karina y administrador", "Roles de demostración")
-  System_Boundary(ce, "Ciudad Escucha") {
-    Container(pwa, "Cliente PWA", "React 18, Vite, Leaflet", "18 rutas, voz, accesibilidad, borradores locales")
-    Container(api, "API y archivos estáticos", "Node 24, Express", "Sesiones, validación, roles, comunidad, notificaciones, puerto AssistantProvider")
-    ContainerDb(db, "Base persistente", "SQLite WAL", "Usuarios, sesiones hash, reportes, historial, relaciones y preferencias")
-    Container(media, "Almacén de fotos", "Volumen persistente", "WebP reencodificado sin metadatos")
-  }
-  System_Ext(llm, "Proveedor LLM", "Groq o Gemini intercambiable")
-  System_Ext(osm, "OpenStreetMap", "Teselas")
-  Rel(vecino, pwa, "Usa voz, texto, teclado o mapa")
-  Rel(staff, pwa, "Accede a vistas autorizadas")
-  Rel(pwa, api, "JSON y cookie HttpOnly; consulta novedades cada 12 s", "HTTPS")
-  Rel(api, db, "Consultas parametrizadas y transacciones")
-  Rel(api, media, "Valida y almacena fotografías")
-  Rel(api, llm, "Texto consentido; timeout y validación JSON", "HTTPS")
-  Rel(pwa, osm, "Teselas; alternativa textual", "HTTPS")
+  title Ciudad Escucha: contenedores
+  Person(user, "Usuario", "Rol autenticado")
+  Container(pwa, "PWA", "React / Vite / Leaflet / Web Speech", "Interfaz, voz, debounce, accesibilidad, borradores offline")
+  Container(api, "API Railway", "Node.js / Express", "Sesiones, permisos, búsqueda, ciclo de vida, proveedores y demo")
+  ContainerDb(db, "Supabase PostgreSQL", "Esquema ciudad_escucha", "Cuentas, reportes, medios, historial y preferencias")
+  System_Ext(llm, "Proveedores IA", "Groq, OpenAI, Gemini")
+  Rel(user,pwa,"Interactúa")
+  Rel(pwa,api,"Consulta y confirma", "HTTPS / cookie HttpOnly")
+  Rel(api,db,"SQL parametrizado y transacciones", "PostgreSQL / TLS verificado")
+  Rel(api,llm,"Solicita propuestas", "HTTPS")
 ```
 
-En despliegue, API, archivos estáticos y adaptador LLM son módulos de un mismo proceso. La PWA vive en el navegador, SQLite y fotos en un volumen. La separación del diagrama es lógica; no implica microservicios. Las preferencias son tablas del mismo servidor, a diferencia de la propuesta conceptual PC2.
+## Componentes y límites
 
-## Flujo multiusuario
+`server/db.js` conserva el pool, CA de Supabase y transacciones con AsyncLocalStorage. Inicializa el esquema existente y aplica `migrations/004-report-lifecycle.sql` idempotentemente bajo bloqueo asesor. No reinicializa registros.
 
-Lucía confirma una publicación. La API valida sesión y campos, inserta reporte, evento inicial y seguimiento en una transacción. Julio obtiene el registro mediante su propia cookie, apoya con clave única `(usuario, reporte)` y comenta. Se crean notificaciones para autor/seguidores. Karina cambia el estado con autorización explícita; se guarda actor, nota y fecha, y se notifica. El polling recupera cambios; recargar consulta la misma BD. No hay estado compartido basado en localStorage.
+`reports.js` reúne búsqueda SQL, privacidad de autores y permisos de ciclo de vida. `changeLifecycle` bloquea la fila del reporte y registra la acción en historial. `active_reports` centraliza exclusión de eliminados/archivados. La papelera accede a la tabla completa solo después de validar el rol administrador.
 
-## Frontera de confianza de IA
+`assistant.js` abstrae los tres proveedores; `demo-assistant.js` conserva el respaldo identificado. `conversation.js` comparte borrador y confirmación entre texto y voz. Ningún proveedor tiene acceso a credenciales PostgreSQL o herramientas de publicación.
 
-`AssistantProvider.suggest` devuelve únicamente texto/campos sugeridos. El contexto incluye hasta cinco reportes propios y seis turnos si hay consentimiento para guardar. La salida se valida con Zod. `POST /assistant/drafts` prepara un borrador autenticado; `POST /assistant/drafts/:id/confirm` valida autor y confirmación, con clave idempotente. Las consultas de estado y memoria en lenguaje acotado usan datos de API y se etiquetan como guía local. No se ejecutan instrucciones del modelo ni HTML procedente del usuario. Quedan P1 herramientas libres por voz para apoyar/seguir y STT remoto propio.
+`PetPose.jsx` utiliza las hojas de poses transparentes como sprites CSS sin nuevos frameworks. `pc04.css` aplica tokens visuales compartidos; respeta temas, contraste y movimiento reducido. `ReportLifecycle.jsx` reutiliza la API y el feedback existente.
 
+Los tests de API usan PGlite aislado; `serve-browser.mjs` ofrece fixtures efímeros para navegador en 127.0.0.1:3024. Este contenedor de prueba no existe en producción.

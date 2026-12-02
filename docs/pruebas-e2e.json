@@ -1,7 +1,7 @@
 {
   "config": {
-    "configFile": "C:\\Users\\Arturo\\Documents\\Codex\\2026-11-10\\lee-x20\\outputs\\ciudad-escucha-railway\\playwright.config.js",
-    "rootDir": "C:/Users/Arturo/Documents/Codex/2026-11-10/lee-x20/outputs/ciudad-escucha-railway/tests/e2e",
+    "configFile": "C:\\Users\\Arturo\\Documents\\CiudadEscucha-GitHub\\playwright.config.js",
+    "rootDir": "C:/Users/Arturo/Documents/CiudadEscucha-GitHub/tests/e2e",
     "forbidOnly": false,
     "fullyParallel": false,
     "globalSetup": null,
@@ -33,7 +33,7 @@
     "quiet": false,
     "projects": [
       {
-        "outputDir": "C:/Users/Arturo/Documents/Codex/2026-11-10/lee-x20/outputs/ciudad-escucha-railway/test-results",
+        "outputDir": "C:/Users/Arturo/Documents/CiudadEscucha-GitHub/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -41,7 +41,7 @@
         },
         "id": "",
         "name": "",
-        "testDir": "C:/Users/Arturo/Documents/Codex/2026-11-10/lee-x20/outputs/ciudad-escucha-railway/tests/e2e",
+        "testDir": "C:/Users/Arturo/Documents/CiudadEscucha-GitHub/tests/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -79,12 +79,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 5834,
+                  "duration": 12320,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:37.830Z",
+                  "startTime": "2026-12-02T13:34:05.824Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -113,12 +113,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2646,
+                  "duration": 3628,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:45.057Z",
+                  "startTime": "2026-12-02T13:34:19.574Z",
                   "annotations": [],
                   "attachments": [
                     {
@@ -153,12 +153,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 840,
+                  "duration": 2068,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:47.751Z",
+                  "startTime": "2026-12-02T13:34:23.233Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -195,12 +195,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1055,
+                  "duration": 2733,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:48.708Z",
+                  "startTime": "2026-12-02T13:34:25.690Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -237,12 +237,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2036,
+                  "duration": 2331,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:49.806Z",
+                  "startTime": "2026-12-02T13:34:28.467Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -271,12 +271,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 955,
+                  "duration": 1872,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:51.858Z",
+                  "startTime": "2026-12-02T13:34:30.815Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -305,12 +305,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 17925,
+                  "duration": 18703,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:23:52.832Z",
+                  "startTime": "2026-12-02T13:34:32.707Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -347,12 +347,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 727,
+                  "duration": 835,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:10.783Z",
+                  "startTime": "2026-12-02T13:34:51.447Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -381,12 +381,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1103,
+                  "duration": 1442,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:11.547Z",
+                  "startTime": "2026-12-02T13:34:52.303Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -423,12 +423,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1102,
+                  "duration": 1478,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:12.713Z",
+                  "startTime": "2026-12-02T13:34:53.807Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -465,12 +465,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1399,
+                  "duration": 1911,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:13.845Z",
+                  "startTime": "2026-12-02T13:34:55.326Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -481,6 +481,82 @@
           "id": "abb07b11bbd7ad334584-01f8b553e0f4c24a69ca",
           "file": "mobile.spec.js",
           "line": 2,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "pc04.spec.js",
+      "file": "pc04.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "PC04: eliminar con confirmación y restaurar desde administración",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2810,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T13:34:57.276Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8d674878cb5b1d658ed1-4abfcdcc8431a907e7cf",
+          "file": "pc04.spec.js",
+          "line": 17,
+          "column": 1
+        },
+        {
+          "title": "PC04: modo oscuro, móvil, mascotas transparentes y movimiento reducido",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2391,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-02T13:35:00.104Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "8d674878cb5b1d658ed1-53efc9dd6b2905aad8aa",
+          "file": "pc04.spec.js",
+          "line": 71,
           "column": 1
         }
       ]
@@ -507,12 +583,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1654,
+                  "duration": 2056,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:15.273Z",
+                  "startTime": "2026-12-02T13:35:02.559Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -541,12 +617,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 1419,
+                  "duration": 1755,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:16.948Z",
+                  "startTime": "2026-12-02T13:35:04.633Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -583,12 +659,12 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 2840,
+                  "duration": 3948,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-01T15:24:18.393Z",
+                  "startTime": "2026-12-02T13:35:06.422Z",
                   "annotations": [],
                   "attachments": []
                 }
@@ -606,9 +682,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-01T15:23:33.328Z",
-    "duration": 48323.045000000006,
-    "expected": 14,
+    "startTime": "2026-12-02T13:34:04.305Z",
+    "duration": 67320.286,
+    "expected": 16,
     "skipped": 0,
     "unexpected": 0,
     "flaky": 0
