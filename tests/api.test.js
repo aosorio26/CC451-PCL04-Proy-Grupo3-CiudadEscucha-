@@ -524,6 +524,16 @@ test('migración PC04 idempotente: conserva reportes, medios e historial',async(
  for(let i=0;i<2;i++)await transaction(async()=>{for(const statement of sql.split(';').filter(s=>s.trim()))await query(statement);});
  assert.deepEqual(await counts(),before);
 });
+test('asignación avisa al responsable una vez y el operador cambia estado sin perderla',async()=>{
+ const created=await lucia('/reports','POST',{...draft,request_key:crypto.randomUUID(),confirmed:true});const id=created.data.id;
+ const change={status:'En revisión',note:'Asignación de prueba al operador',assigned:k.id,confirmed:true};
+ assert.equal((await admin('/operator/reports/'+id,'PUT',change)).status,200);
+ const notices=()=>one("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND report_id=? AND body LIKE 'Nueva asignación:%'",k.id,id);
+ assert.equal((await notices()).n,1);
+ assert.equal((await admin('/operator/reports/'+id,'PUT',change)).status,200);assert.equal((await notices()).n,1);
+ assert.equal((await karina('/operator/reports/'+id,'PUT',{status:'En atención',note:'El operador inicia la atención',confirmed:true})).status,200);
+ const detail=(await karina('/reports/'+id)).data;assert.equal(detail.status,'En atención');assert.equal(detail.assigned,k.id);
+});
 after(async () => {
   await new Promise(r => server.close(r));
   await db.close();

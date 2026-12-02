@@ -86,10 +86,12 @@ export async function updateStatus(user, id, status, note, assigned) {
     if (!r) throw Object.assign(new Error("Incidencia no encontrada."), {
       status: 404
     });
+    assigned = assigned === undefined ? r.assigned : assigned;
     if (assigned && !(await one("SELECT id FROM users WHERE id=? AND role IN ('operador','administrador')", assigned))) throw Object.assign(new Error("Operador no válido."), {
       status: 400
     });
     await run("UPDATE reports SET operator_intervened=TRUE,status=?,assigned=? WHERE id=?", status, assigned || null, id);
+    if(assigned && assigned !== r.assigned) await notify(assigned, `Nueva asignación: ${r.title}. Revisa Mis reportes asignados en Gestión.`, id);
     await run("INSERT INTO history(report_id,user_id,status,note,created) VALUES(?,?,?,?,?)", id, user.id, status, note, now());
     for (const f of await all("SELECT user_id FROM follows WHERE report_id=? UNION SELECT user_id FROM active_reports WHERE id=?", id, id)) {
       if (f.user_id !== user.id) await notify(f.user_id, `${r.title}: ${status}. Actualización del equipo de demostración.`, id);

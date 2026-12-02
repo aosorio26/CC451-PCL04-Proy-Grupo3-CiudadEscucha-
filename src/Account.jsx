@@ -794,6 +794,7 @@ export function Operator() {
         .then(setUsers)
         .catch(() => {});
   }, []);
+  function openReport(report){setSelected(report);setTimeout(()=>document.getElementById('operator-editor')?.scrollIntoView({block:'start'}),0);}
   if (!summary) return <p>Cargando panel…</p>;
   return (
     <>
@@ -834,6 +835,11 @@ export function Operator() {
           </div>
         ))}
       </div>
+      <section className="panel" aria-label="Mis reportes asignados">
+        <h2>Mis reportes asignados</h2>
+        {!reports.some(r=>r.assigned===user.id) && <p>Todavía no tienes reportes asignados.</p>}
+        {reports.filter(r=>r.assigned===user.id).map(r=><div className="summary-row" key={r.id}><Link to={'/incidencias/'+r.id}>{r.title}</Link><Badge status={r.status}/><button className="secondary" onClick={()=>openReport(r)}>Cambiar estado</button></div>)}
+      </section>
       <Filters filters={filters} setFilters={setFilters} />
       <div className="panel table-wrap">
         <table>
@@ -857,7 +863,7 @@ export function Operator() {
                   <Badge status={r.status} />
                 </td>
                 <td>
-                  <button className="secondary" onClick={() => { setSelected(r); setTimeout(() => document.getElementById("operator-editor")?.scrollIntoView({behavior:"smooth",block:"start"}), 0); }}>
+                  <button className="secondary" onClick={() => openReport(r)}>
                     Gestionar
                   </button>
                 </td>
@@ -867,7 +873,7 @@ export function Operator() {
         </table>
       </div>
       {selected && (
-        <section id="operator-editor" className="panel" aria-label="Actualizar incidencia">
+        <section key={selected.id} id="operator-editor" className="panel" aria-label="Actualizar incidencia">
           <h2>{selected.title}</h2>
           <form
             onSubmit={(e) => {
