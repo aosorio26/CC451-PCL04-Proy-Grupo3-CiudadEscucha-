@@ -490,7 +490,7 @@ test('búsqueda PostgreSQL: tildes, código, categoría, filtros y ámbito autor
 
 test('eliminación lógica por roles, archivo, restauración y conservación',async()=>{
  const created=await lucia('/reports','POST',{...draft,request_key:crypto.randomUUID(),confirmed:true});const id=created.data.id;
- await julio('/reports/'+id+'/comments','POST',{body:'Comentario que debe conservarse'});
+ await lucia('/reports/'+id+'/comments','POST',{body:'Comentario que debe conservarse'});
  assert.equal((await julio('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,403);
  assert.equal((await karina('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,403);
  assert.equal((await lucia('/reports/'+id+'/delete','DELETE',{confirmed:false})).status,400);
@@ -513,6 +513,16 @@ test('eliminación lógica por roles, archivo, restauración y conservación',as
  assert.equal((await lucia('/reports?q='+id)).data.length,0);
  assert.equal((await admin('/reports/'+id+'/restore','PUT',{confirmed:true})).status,200);
  assert.equal((await admin('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,200);
+ const second=await lucia('/reports','POST',{...draft,request_key:crypto.randomUUID(),confirmed:true});const secondId=second.data.id;
+ await karina('/reports/'+secondId+'/comments','POST',{body:'Se inicia la revisión en campo.'});
+ assert.equal((await lucia('/reports/'+secondId+'/delete','DELETE',{confirmed:true})).status,403);
+});
+test('migración PC04 idempotente: conserva reportes, medios e historial',async()=>{
+ const {readFileSync}=await import('node:fs');const {transaction,query}=await import('../server/db.js');
+ const counts=async()=>Promise.all(['reports','media','history'].map(async table=>(await one('SELECT COUNT(*) n FROM '+table)).n));
+ const before=await counts();const sql=readFileSync(new URL('../server/migrations/004-report-lifecycle.sql',import.meta.url),'utf8');
+ for(let i=0;i<2;i++)await transaction(async()=>{for(const statement of sql.split(';').filter(s=>s.trim()))await query(statement);});
+ assert.deepEqual(await counts(),before);
 });
 after(async () => {
   await new Promise(r => server.close(r));

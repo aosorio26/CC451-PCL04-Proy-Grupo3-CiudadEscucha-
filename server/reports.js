@@ -100,7 +100,7 @@ export async function updateStatus(user, id, status, note, assigned) {
 
 export function reportPermissions(r,user){
  const active=!r.deleted_at&&!r.archived_at;
- return {delete:!!user&&active&&(user.role==='administrador'||(user.role==='ciudadano'&&r.user_id===user.id&&r.status==='Reportado'&&!r.operator_intervened&&!r.assigned)),archive:!!user&&active&&['operador','administrador'].includes(user.role)&&r.status==='Resuelto',restore:user?.role==='administrador'&&!!(r.deleted_at||r.archived_at)};
+ return {delete:!!user&&!r.deleted_at&&(user.role==='administrador'||(active&&user.role==='ciudadano'&&r.user_id===user.id&&r.status==='Reportado'&&!r.operator_intervened&&!r.assigned)),archive:!!user&&active&&['operador','administrador'].includes(user.role)&&r.status==='Resuelto',restore:user?.role==='administrador'&&!!(r.deleted_at||r.archived_at)};
 }
 export async function changeLifecycle(user,id,action){
  return transaction(async()=>{

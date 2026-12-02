@@ -230,6 +230,7 @@ app.put("/api/reports/:id/support", auth, wrap(async (req, res) => {
     error: "Los apoyos son de otros vecinos."
   });
   await transaction(async () => {
+    if(!await one("SELECT id FROM active_reports WHERE id=? FOR UPDATE",r.id))throw Object.assign(new Error("Reporte retirado."),{status:404});
     if (active) {
       const result = await run("INSERT OR IGNORE INTO supports VALUES(?,?)", req.user.id, r.id);
       if (result.changes) await notify(r.user_id, "Un vecino apoyó tu reporte.", r.id);
@@ -250,7 +251,9 @@ app.post("/api/reports/:id/comments", auth, wrap(async (req, res) => {
   const r = await one("SELECT * FROM active_reports WHERE id=?", req.params.id);
   if (!r) return res.sendStatus(404);
   await transaction(async () => {
+    if(!await one("SELECT id FROM active_reports WHERE id=? FOR UPDATE",r.id))throw Object.assign(new Error("Reporte retirado."),{status:404});
     await run("INSERT INTO comments(id,user_id,report_id,body,created) VALUES(?,?,?,?,?)", randomUUID(), req.user.id, r.id, body, now());
+    if(["operador","administrador"].includes(req.user.role))await run("UPDATE reports SET operator_intervened=TRUE WHERE id=?",r.id);
     for (const u of await all("SELECT user_id FROM follows WHERE report_id=? UNION SELECT user_id FROM active_reports WHERE id=?", r.id, r.id)) if (u.user_id !== req.user.id) await notify(u.user_id, "Hay un nuevo comentario en una incidencia que sigues.", r.id);
   });
   res.status(201).json({
