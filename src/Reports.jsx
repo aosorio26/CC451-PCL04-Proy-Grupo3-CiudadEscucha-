@@ -1,3 +1,4 @@
+import {ReportActions} from "./ReportLifecycle";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Link,
@@ -321,6 +322,7 @@ export function Detail() {
             <Badge status={r.status} />
           </div>
           <h1>{r.title}</h1>
+          <ReportActions report={r}/>
           <StatusArt report={r} />
           <p className="muted">
             <MapPin size={17} />

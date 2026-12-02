@@ -1,3 +1,4 @@
+import {RemovedReports} from "./ReportLifecycle";
 import {Personalization} from "./Mascots";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -977,6 +978,7 @@ export function Operator() {
       </div>
       {user.role === "administrador" && (
         <section className="panel">
+          <RemovedReports/>
           <h2>Administración de roles</h2>
           <p>
             Solo el administrador puede cambiar permisos. Tu propio rol queda

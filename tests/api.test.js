@@ -488,6 +488,32 @@ test('búsqueda PostgreSQL: tildes, código, categoría, filtros y ámbito autor
  assert.equal((await lucia('/reports?status=inventado')).status,400);
 });
 
+test('eliminación lógica por roles, archivo, restauración y conservación',async()=>{
+ const created=await lucia('/reports','POST',{...draft,request_key:crypto.randomUUID(),confirmed:true});const id=created.data.id;
+ await julio('/reports/'+id+'/comments','POST',{body:'Comentario que debe conservarse'});
+ assert.equal((await julio('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,403);
+ assert.equal((await karina('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,403);
+ assert.equal((await lucia('/reports/'+id+'/delete','DELETE',{confirmed:false})).status,400);
+ assert.equal((await lucia('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,200);
+ assert.equal((await lucia('/reports/'+id)).status,404);
+ assert.equal((await lucia('/reports?q='+id)).data.length,0);
+ assert.ok((await one('SELECT deleted_at FROM reports WHERE id=?',id)).deleted_at);
+ assert.equal((await one('SELECT COUNT(*) n FROM comments WHERE report_id=?',id)).n,1);
+ assert.equal((await lucia('/admin/reports/removed')).status,403);
+ assert.ok((await admin('/admin/reports/removed')).data.some(r=>r.id===id));
+ assert.equal((await lucia('/reports/'+id+'/restore','PUT',{confirmed:true})).status,403);
+ assert.equal((await admin('/reports/'+id+'/restore','PUT',{confirmed:true})).status,200);
+ assert.equal((await lucia('/reports/'+id)).data.discussion.length,1);
+ await karina('/operator/reports/'+id,'PUT',{status:'En revisión',note:'Operador inicia intervención',confirmed:true});
+ await karina('/operator/reports/'+id,'PUT',{status:'Reportado',note:'Se devuelve para información',confirmed:true});
+ assert.equal((await lucia('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,403);
+ assert.equal((await karina('/reports/'+id+'/archive','POST',{confirmed:true})).status,403);
+ await karina('/operator/reports/'+id,'PUT',{status:'Resuelto',note:'Incidencia resuelta de prueba',confirmed:true});
+ assert.equal((await karina('/reports/'+id+'/archive','POST',{confirmed:true})).status,200);
+ assert.equal((await lucia('/reports?q='+id)).data.length,0);
+ assert.equal((await admin('/reports/'+id+'/restore','PUT',{confirmed:true})).status,200);
+ assert.equal((await admin('/reports/'+id+'/delete','DELETE',{confirmed:true})).status,200);
+});
 after(async () => {
   await new Promise(r => server.close(r));
   await db.close();

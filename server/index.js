@@ -10,7 +10,7 @@ import { z, ZodError } from "zod";
 import { db, all, one, run, transaction, dataDir } from "./db.js";
 import { session, auth, roles, signIn, hashPassword, checkPassword } from "./auth.js";
 import { categories, districts, statuses, prefsSchema, defaults, reportSchema } from "./domain.js";
-import { now, notify, publicUser, reportView, listReports, duplicates, createReport, updateStatus } from "./reports.js";
+import { now, notify, publicUser, reportView, listReports, duplicates, createReport, updateStatus, changeLifecycle } from "./reports.js";
 import { reverseGeocode } from "./geocoding.js";
 import { getProvider, mascotCatalog, demoEnabled } from "./assistant.js";
 export const app = express();
@@ -186,7 +186,7 @@ app.put("/api/preferences", auth, wrap(async (req, res) => {
 app.get("/api/export", auth, async (req, res) => res.json({
   profile: await account(req.user),
   conversations: await all("SELECT role,content,created FROM conversations WHERE user_id=?", req.user.id),
-  reports: await all("SELECT * FROM reports WHERE user_id=?", req.user.id)
+  reports: await all("SELECT * FROM active_reports WHERE user_id=?", req.user.id)
 }));
 app.get("/api/reports", wrap(async (req, res) => {
   const filters=z.object({q:z.string().max(200).optional(),status:z.enum(statuses).optional(),category:z.enum(categories).optional(),district:z.string().max(80).optional(),urgency:z.enum(['Baja','Media','Alta']).optional(),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),recent:z.enum(['true','false']).optional(),scope:z.enum(['mine','following']).optional()}).parse(req.query);
@@ -200,8 +200,15 @@ app.post("/api/reports", auth, wrap(async (req, res) => {
   });
   res.status(201).json(await reportView(await createReport(req.user, req.body), req.user));
 }));
+app.get('/api/admin/reports/removed',roles('administrador'),async(req,res)=>res.json(await all('SELECT id,title,status,deleted_at,deleted_by,archived_at,archived_by FROM reports WHERE deleted_at IS NOT NULL OR archived_at IS NOT NULL ORDER BY COALESCE(deleted_at,archived_at) DESC')));
+for(const [method,action] of [['delete','delete'],['post','archive'],['put','restore']]){
+ app[method]('/api/reports/:id/'+action,auth,wrap(async(req,res)=>{
+  z.object({confirmed:z.literal(true)}).parse(req.body);
+  res.json(await changeLifecycle(req.user,req.params.id,action));
+ }));
+}
 app.get("/api/reports/:id", wrap(async (req, res) => {
-  const r = await one("SELECT * FROM reports WHERE id=?", req.params.id);
+  const r = await one("SELECT * FROM active_reports WHERE id=?", req.params.id);
   if (!r) return res.status(404).json({
     error: "No encontramos esa incidencia."
   });
@@ -217,7 +224,7 @@ app.get("/api/reports/:id", wrap(async (req, res) => {
 }));
 app.put("/api/reports/:id/support", auth, wrap(async (req, res) => {
   const active = z.boolean().parse(req.body.active);
-  const r = await one("SELECT * FROM reports WHERE id=?", req.params.id);
+  const r = await one("SELECT * FROM active_reports WHERE id=?", req.params.id);
   if (!r) return res.sendStatus(404);
   if (r.user_id === req.user.id) return res.status(400).json({
     error: "Los apoyos son de otros vecinos."
@@ -232,7 +239,7 @@ app.put("/api/reports/:id/support", auth, wrap(async (req, res) => {
 }));
 app.put("/api/reports/:id/follow", auth, wrap(async (req, res) => {
   const active = z.boolean().parse(req.body.active);
-  if (!(await one("SELECT id FROM reports WHERE id=?", req.params.id))) return res.sendStatus(404);
+  if (!(await one("SELECT id FROM active_reports WHERE id=?", req.params.id))) return res.sendStatus(404);
   if (active) await run("INSERT OR IGNORE INTO follows VALUES(?,?)", req.user.id, req.params.id);else await run("DELETE FROM follows WHERE user_id=? AND report_id=?", req.user.id, req.params.id);
   res.json({
     ok: true
@@ -240,11 +247,11 @@ app.put("/api/reports/:id/follow", auth, wrap(async (req, res) => {
 }));
 app.post("/api/reports/:id/comments", auth, wrap(async (req, res) => {
   const body = z.string().trim().min(2).max(1000).parse(req.body.body);
-  const r = await one("SELECT * FROM reports WHERE id=?", req.params.id);
+  const r = await one("SELECT * FROM active_reports WHERE id=?", req.params.id);
   if (!r) return res.sendStatus(404);
   await transaction(async () => {
     await run("INSERT INTO comments(id,user_id,report_id,body,created) VALUES(?,?,?,?,?)", randomUUID(), req.user.id, r.id, body, now());
-    for (const u of await all("SELECT user_id FROM follows WHERE report_id=? UNION SELECT user_id FROM reports WHERE id=?", r.id, r.id)) if (u.user_id !== req.user.id) await notify(u.user_id, "Hay un nuevo comentario en una incidencia que sigues.", r.id);
+    for (const u of await all("SELECT user_id FROM follows WHERE report_id=? UNION SELECT user_id FROM active_reports WHERE id=?", r.id, r.id)) if (u.user_id !== req.user.id) await notify(u.user_id, "Hay un nuevo comentario en una incidencia que sigues.", r.id);
   });
   res.status(201).json({
     ok: true
@@ -252,25 +259,25 @@ app.post("/api/reports/:id/comments", auth, wrap(async (req, res) => {
 }));
 app.put("/api/comments/:id", auth, wrap(async (req, res) => {
   const body = z.string().trim().min(2).max(1000).parse(req.body.body);
-  const result = await run("UPDATE comments SET body=? WHERE id=? AND user_id=?", body, req.params.id, req.user.id);
+  const result = await run("UPDATE comments SET body=? WHERE report_id IN (SELECT id FROM active_reports) AND id=? AND user_id=?", body, req.params.id, req.user.id);
   res.status(result.changes ? 200 : 403).json({
     ok: !!result.changes
   });
 }));
 app.delete("/api/comments/:id", auth, async (req, res) => {
-  const result = await run("DELETE FROM comments WHERE id=? AND user_id=?", req.params.id, req.user.id);
+  const result = await run("DELETE FROM comments WHERE report_id IN (SELECT id FROM active_reports) AND id=? AND user_id=?", req.params.id, req.user.id);
   res.status(result.changes ? 200 : 403).json({
     ok: !!result.changes
   });
 });
 app.post("/api/comments/:id/flag", auth, wrap(async (req, res) => {
-  if (!(await one("SELECT id FROM comments WHERE id=?", req.params.id))) return res.sendStatus(404);
+  if (!(await one("SELECT id FROM comments WHERE report_id IN (SELECT id FROM active_reports) AND id=?", req.params.id))) return res.sendStatus(404);
   await run("INSERT OR IGNORE INTO flags VALUES(?,?,?)", req.user.id, req.params.id, z.string().min(3).max(250).parse(req.body.reason));
   res.json({
     ok: true
   });
 }));
-app.get("/api/notifications", auth, async (req, res) => res.json(await all("SELECT * FROM notifications WHERE user_id=? ORDER BY created DESC LIMIT 100", req.user.id)));
+app.get("/api/notifications", auth, async (req, res) => res.json(await all("SELECT * FROM notifications WHERE user_id=? AND (report_id IS NULL OR report_id IN (SELECT id FROM active_reports)) ORDER BY created DESC LIMIT 100", req.user.id)));
 app.put("/api/notifications/read", auth, async (req, res) => {
   await run("UPDATE notifications SET read=1 WHERE user_id=?", req.user.id);
   res.json({
@@ -320,9 +327,9 @@ app.put("/api/users/:id/relation", auth, wrap(async (req, res) => {
 }));
 app.get("/api/relations", auth, async (req, res) => res.json(await all("SELECT * FROM neighbors WHERE user_id=? OR target_id=?", req.user.id, req.user.id)));
 app.get("/api/operator/summary", roles("operador", "administrador"), async (req, res) => res.json({
-  districts: await all("SELECT district,status,COUNT(*) count FROM reports GROUP BY district,status"),
+  districts: await all("SELECT district,status,COUNT(*) count FROM active_reports GROUP BY district,status"),
   staff: await all("SELECT id,name,role FROM users WHERE role IN ('operador','administrador')"),
-  flags: await all("SELECT c.id,c.body,COUNT(*) count FROM flags f JOIN comments c ON c.id=f.comment_id WHERE c.hidden=0 GROUP BY c.id")
+  flags: await all("SELECT c.id,c.body,COUNT(*) count FROM flags f JOIN comments c ON c.id=f.comment_id WHERE c.hidden=0 AND c.report_id IN (SELECT id FROM active_reports) GROUP BY c.id")
 }));
 app.put("/api/operator/reports/:id", roles("operador", "administrador"), wrap(async (req, res) => {
   const d = z.object({
@@ -467,7 +474,7 @@ app.post("/api/assistant/message", auth, rateLimit({
       role: z.enum(["user", "assistant"]),
       text: z.string().max(6000)
     })).max(10).parse(req.body.conversation || []),
-    recent: await all("SELECT id,title,status,district FROM reports WHERE user_id=? ORDER BY created DESC LIMIT 5", req.user.id),
+    recent: await all("SELECT id,title,status,district FROM active_reports WHERE user_id=? ORDER BY created DESC LIMIT 5", req.user.id),
     history: prefs.history ? (await all("SELECT role,content FROM conversations WHERE user_id=? ORDER BY id DESC LIMIT 6", req.user.id)).reverse() : []
   };
   let result, simulated = false;
@@ -559,10 +566,11 @@ app.post("/api/assistant/drafts/:id/confirm", auth, wrap(async (req, res) => {
   z.literal(true).parse(req.body.confirmed);
   const draft = await one("SELECT * FROM drafts WHERE id=? AND user_id=?", req.params.id, req.user.id);
   if (!draft) return res.sendStatus(404);
-  const r = draft.report_id ? await one("SELECT * FROM reports WHERE id=?", draft.report_id) : await createReport(req.user, {
+  const r = draft.report_id ? await one("SELECT * FROM active_reports WHERE id=?", draft.report_id) : await createReport(req.user, {
     ...JSON.parse(draft.payload),
     request_key: draft.id
   });
+  if(!r) return res.status(409).json({error:"El reporte de este borrador fue retirado."});
   await run("UPDATE drafts SET report_id=? WHERE id=?", r.id, draft.id);
   res.json(r);
 }));
