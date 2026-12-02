@@ -1,3 +1,4 @@
+import {PetPose,RouteCompanion} from "./PetPose";
 import {useMascot} from "./Mascots";
 import { Avatar } from "./Avatar";
 import React, { useEffect, useState, useRef } from "react";
@@ -52,6 +53,7 @@ import VoiceMode from "./VoiceMode";
 import QuickReport from "./QuickReport";
 import "./styles.css";
 import "./mobile.css";
+import "./pc04.css";
 import { MobileHome, DeviceCenter } from "./Mobile";
 const updateSW = registerSW({
   onNeedRefresh() {
@@ -364,6 +366,7 @@ function Layout() {
         <>{voiceOpen && <MenuVoice onClose={() => setVoiceOpen(false)} />}</>
       </Sheet>
       <main id="main" className={authPage ? "auth-main" : "main app-content"}>
+        <RouteCompanion/>
         {offline && (
           <p className="notice" role="status">
             Sin conexión. Puedes preparar un borrador. No se publicará hasta que
@@ -536,7 +539,7 @@ function Layout() {
             to="/asistente"
             aria-label={"Abrir asistente "+pet.name}
           >
-            <img src={pet.image} alt="" />
+            <PetPose pose="listen"/>
             <span>¿Te ayudo?</span>
           </Link>
         )}

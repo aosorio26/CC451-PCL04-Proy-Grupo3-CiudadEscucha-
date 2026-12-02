@@ -1,3 +1,4 @@
+import {PetPose} from "./PetPose";
 import {useMascot,MascotPicker,MoodChoice} from "./Mascots";
 import React, { useRef, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -50,7 +51,7 @@ export default function Assistant() {
   return (
     <div className="chat-product">
       <header className="chat-intro">
-        <img className="chat-mascot" src={pet.image} alt={pet.name}/>
+        <PetPose className="chat-mascot" pose={view.busy?"think":view.ready?"celebrate":"speak"}/>
         <div>
           <p className="eyebrow">CONTIGO, PASO A PASO</p>
           <h1>Hola, soy {pet.name}</h1>

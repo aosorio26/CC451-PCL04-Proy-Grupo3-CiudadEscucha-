@@ -53,7 +53,7 @@ export default defineConfig({
         globIgnores: ["**/kit/mascotas/**"],
         globPatterns: ["**/*.{js,css,html,png,svg,woff2}"],
         navigateFallbackDenylist: [/^\/api/, /^\/uploads/],
-        runtimeCaching: [],
+        runtimeCaching: [{urlPattern:({url})=>url.origin===self.location.origin && url.pathname.startsWith('/kit/mascotas/'),handler:'CacheFirst',options:{cacheName:'ce-mascotas-pc04',expiration:{maxEntries:2,maxAgeSeconds:31536000}}}],
       },
     }),
   ],

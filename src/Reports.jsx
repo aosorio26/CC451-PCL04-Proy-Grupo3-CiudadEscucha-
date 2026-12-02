@@ -45,7 +45,7 @@ function StatusArt({report:r}) {
   const {prefs}=useApp();
   const file = r.status === "Resuelto" ? "resuelto" : r.status === "En revisión" ? "en_revision" : r.status === "En atención" && r.assigned ? "cuadrilla_asignada" : null;
   if(!file) return null;
-  return <img className="status-art" src={`/kit/tarjetas/${prefs.mascotId === "rabbit2" ? "cuy" : "conejo"}/${file}.png`} alt={`Estado de la incidencia: ${r.status}`} loading="lazy" />;
+  return <><div className="status-native"><span aria-hidden="true">✓</span><strong>{r.status}</strong><p>{r.status === "Resuelto" ? "Tu voz ayudó a mejorar la ciudad." : "Sigue aquí los próximos avances."}</p></div><img className="status-art" src={`/kit/tarjetas/${prefs.mascotId === "rabbit2" ? "cuy" : "conejo"}/${file}.png`} alt={`Estado de la incidencia: ${r.status}`} loading="lazy" /></>;
 }
 export function ReportCard({ report: r }) {
   return (

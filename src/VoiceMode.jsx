@@ -1,3 +1,4 @@
+import {PetPose} from "./PetPose";
 import {useMascot,MascotPicker} from "./Mascots";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -185,7 +186,7 @@ export default function VoiceMode() {
   }, []);
   return (
     <section className="panel voice-mode">
-      <img className="voice-mascot" src={pet.image} alt={pet.name}/>
+      <PetPose className="voice-mascot" pose={active?"listen":"welcome"}/>
       <p className="eyebrow">ASISTENTE POR VOZ</p>
       <h1>{pet.name} te escucha</h1>
       <MascotPicker disabled={active}/>

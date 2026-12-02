@@ -1,3 +1,4 @@
+import {PetPose} from "./PetPose";
 import {RemovedReports} from "./ReportLifecycle";
 import {Personalization} from "./Mascots";
 import React, { useEffect, useState } from "react";
@@ -127,7 +128,7 @@ export function Welcome() {
     navigate = useNavigate();
   return (
     <section className="welcome panel">
-      <img src="/rescue-rabbit.png" alt="Rescue Rabbit te da la bienvenida" />
+      <PetPose pose="welcome"/>
       <p className="eyebrow">UN BARRIO QUE SE ESCUCHA</p>
       <h1>Bienvenido, {user.name}.</h1>
       <p>

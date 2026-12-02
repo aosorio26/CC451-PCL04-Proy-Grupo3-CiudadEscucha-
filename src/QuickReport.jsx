@@ -1,3 +1,4 @@
+import {PetPose} from "./PetPose";
 import {useMascot,MascotPicker} from "./Mascots";
 import React, { useState } from "react";
 import { useApp } from "./context";
@@ -14,7 +15,7 @@ export default function QuickReport() {
   return (
     <>
       <section className="panel">
-        <img className="chat-mascot" src={pet.image} alt={pet.name}/><h1>Cuéntalo una vez. Ajústalo a tu manera.</h1><MascotPicker disabled={busy}/>
+        <PetPose className="chat-mascot" pose="guide"/><h1>Cuéntalo una vez. Ajústalo a tu manera.</h1><MascotPicker disabled={busy}/>
         <p>
           Describe qué pasó y dónde. La IA prepara una propuesta; puedes
           modificar todos los campos antes de publicar.
