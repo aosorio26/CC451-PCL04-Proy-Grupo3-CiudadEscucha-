@@ -475,6 +475,19 @@ test("PostgreSQL revierte transacciones y conserva fotografías en la base", asy
   const r=await fetch(base+"/uploads/"+media.id);assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'image/webp');
 });
 
+test('búsqueda PostgreSQL: tildes, código, categoría, filtros y ámbito autorizado',async()=>{
+ const byCode=await lucia('/reports?q='+encodeURIComponent(report.id));
+ assert.equal(byCode.status,200);assert.equal(byCode.data.length,1);assert.equal(byCode.data[0].id,report.id);
+ const a=await lucia('/reports?q=SEMAFORO'),b=await lucia('/reports?q='+encodeURIComponent('semáforo'));
+ assert.deepEqual(a.data.map(r=>r.id),b.data.map(r=>r.id));assert.ok(a.data.some(r=>r.id===report.id));
+ const filtered=await lucia('/reports?category='+encodeURIComponent('Semáforos')+'&status=Resuelto');
+ assert.ok(filtered.data.every(r=>r.category==='Semáforos'&&r.status==='Resuelto'));
+ assert.equal((await anonymous('/reports?scope=mine')).status,401);
+ const own=await julio('/reports?scope=mine');assert.ok(own.data.every(r=>r.user_id===j.id));
+ assert.equal((await lucia('/reports?q=zzzzNoExiste451')).data.length,0);
+ assert.equal((await lucia('/reports?status=inventado')).status,400);
+});
+
 after(async () => {
   await new Promise(r => server.close(r));
   await db.close();

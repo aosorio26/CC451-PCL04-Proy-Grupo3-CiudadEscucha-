@@ -39,13 +39,24 @@ export async function reportView(r, user) {
     following: !!(await one("SELECT 1 FROM follows WHERE report_id=? AND user_id=?", r.id, user?.id || ""))
   };
 }
-export async function listReports(user) {
+export async function listReports(user, filters = {}) {
+  const where=[], args=[];
+  if(filters.q){
+    const normalized=String(filters.q).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    where.push("strpos(translate(lower(concat_ws(' ',title,description,category,address,district,id)), 'áéíóúüñ', 'aeiouun'), ?) > 0");args.push(normalized);
+  }
+  for(const key of ['status','category','district','urgency']) if(filters[key]){where.push(key+'=?');args.push(filters[key]);}
+  if(filters.from){where.push('created>=?');args.push(filters.from);}
+  if(filters.recent==='true'){where.push('created>=?');args.push(new Date(Date.now()-7*86400000).toISOString());}
+  if(filters.scope==='mine'){where.push('user_id=?');args.push(user?.id || '');}
+  if(filters.scope==='following'){where.push('id IN (SELECT report_id FROM follows WHERE user_id=?)');args.push(user?.id || '');}
+  const clause=where.length?' WHERE '+where.join(' AND '):'';
   // Batch the list: avoid ten network round-trips per report on a cloud database.
-  const [reports,users,supports,follows,comments] = await Promise.all([
-    all("SELECT * FROM reports ORDER BY created DESC"),all("SELECT id,name,prefs,bio,avatar,role FROM users"),all("SELECT * FROM supports"),all("SELECT * FROM follows"),all("SELECT report_id FROM comments WHERE hidden=0")
+  const [reports,users,supports,follows,comments,statistics] = await Promise.all([
+    all("SELECT * FROM reports"+clause+" ORDER BY created DESC",...args),all("SELECT id,name,prefs,bio,avatar,role FROM users"),all("SELECT * FROM supports"),all("SELECT * FROM follows"),all("SELECT report_id FROM comments WHERE hidden=0"),all("SELECT user_id,status FROM reports")
   ]);
   const count=(rows,key)=>{const m=new Map();for(const r of rows)m.set(r[key],(m.get(r[key])||0)+1);return m;};
-  const created=count(reports,'user_id'), backed=count(supports,'user_id'), followed=count(follows,'user_id'), resolved=count(reports.filter(r=>r.status==='Resuelto'),'user_id'), validated=count(reports.filter(r=>['En atención','Resuelto'].includes(r.status)),'user_id');
+  const created=count(statistics,'user_id'), backed=count(supports,'user_id'), followed=count(follows,'user_id'), resolved=count(statistics.filter(r=>r.status==='Resuelto'),'user_id'), validated=count(statistics.filter(r=>['En atención','Resuelto'].includes(r.status)),'user_id');
   const authors=new Map(users.map(u=>{const p={...defaults,...JSON.parse(u.prefs)};return [u.id,{id:u.id,name:p.publicProfile?u.name:'Vecino',bio:p.publicProfile?u.bio:'',avatar:p.publicProfile?u.avatar:null,role:u.role,publicProfile:p.publicProfile,stats:{reports:created.get(u.id)||0,supports:backed.get(u.id)||0,following:followed.get(u.id)||0,resolved:resolved.get(u.id)||0},points:p.achievements?(validated.get(u.id)||0)*10+(backed.get(u.id)||0)*2+(resolved.get(u.id)||0)*5:null}];}));
   const supportCounts=count(supports,'report_id'), commentCounts=count(comments,'report_id'), mine=new Set(supports.filter(s=>s.user_id===user?.id).map(s=>s.report_id)), watching=new Set(follows.filter(s=>s.user_id===user?.id).map(s=>s.report_id));
   return reports.map(r=>({...r,author:authors.get(r.user_id),supports:supportCounts.get(r.id)||0,comments:commentCounts.get(r.id)||0,supported:mine.has(r.id),following:watching.has(r.id)}));

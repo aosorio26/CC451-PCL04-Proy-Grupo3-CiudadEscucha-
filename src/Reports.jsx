@@ -157,12 +157,20 @@ export function Explore({ mine = false }) {
       mine ? "Lista accesible" : prefs.view || "Marcadores",
     ),
     [following, setFollowing] = useState(false);
-  const data = filterReports(
-    reports.filter(
-      (r) => !mine || (following ? r.following : r.user_id === user?.id),
-    ),
-    filters,
-  );
+  const [data,setData]=useState([]), [searchBusy,setSearchBusy]=useState(false), [searchError,setSearchError]=useState('');
+  useEffect(()=>{
+    const controller=new AbortController();let active=true;
+    setSearchBusy(true);setSearchError('');
+    const timer=setTimeout(async()=>{
+      const query=new URLSearchParams();
+      for(const [key,value] of Object.entries(filters))if(value)query.set(key,String(value));
+      if(mine)query.set('scope',following?'following':'mine');
+      try{const results=await api('/reports?'+query,{signal:controller.signal});if(active)setData(results);}
+      catch(error){if(active){setData([]);setSearchError(error.message);}}
+      finally{if(active)setSearchBusy(false);}
+    },300);
+    return ()=>{active=false;clearTimeout(timer);controller.abort();};
+  },[JSON.stringify(filters),mine,following,reports]);
   return (
     <>
       <div className="page-heading">
@@ -191,8 +199,10 @@ export function Explore({ mine = false }) {
       )}
       <section className="incident-search" aria-label="Buscar incidencias">
         <label>Buscar en tu ciudad
-          <input type="search" placeholder="Calle, distrito o problema…" value={filters.q || ""} onChange={e=>setFilters({...filters,q:e.target.value})} />
+          <input type="search" maxLength={200} placeholder="Título, calle, categoría o código…" value={filters.q || ""} onChange={e=>setFilters({...filters,q:e.target.value})} />
         </label>
+        <button type="button" className="text-button" disabled={!filters.q} onClick={()=>setFilters({...filters,q:''})}>Limpiar búsqueda</button>
+        <p role="status" aria-live="polite">{searchBusy?'Buscando incidencias…':searchError || (!data.length?'No encontramos coincidencias. Prueba otra palabra o quita un filtro.':`${data.length} coincidencias`)}</p>
         <div className="quick-filters" aria-label="Accesos rápidos">
           {[['Todos',{}],['Reportados',{status:'Reportado'}],['Recientes · 7 días',{recent:true}],['Resueltos',{status:'Resuelto'}],...(prefs.district ? [['Mi distrito',{district:prefs.district}]] : [])].map(([label,value])=><button key={label} className="secondary" aria-pressed={JSON.stringify({...filters,q:undefined})===JSON.stringify(value)} onClick={()=>{setFilters({...value,q:filters.q});setMode('Lista accesible');}}>{label}</button>)}
         </div>

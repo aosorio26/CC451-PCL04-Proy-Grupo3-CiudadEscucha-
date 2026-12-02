@@ -1613,3 +1613,7 @@ footer {
 .incident-search small {display:block;color:var(--muted,#43566b);line-height:1.6;}
 
 .detail-layout .muted a {text-decoration:underline;text-underline-offset:3px;}
+
+/* Keep search within reach without concealing mobile navigation. */
+.incident-search {position:sticky;top:0;z-index:450;background:var(--surface);color:var(--ink);box-shadow:0 6px 20px #001c3910;}
+@media(max-width:600px){.incident-search{padding:12px}.incident-search small{display:none}.quick-filters{gap:6px;margin:8px 0}.incident-search p{margin:6px 0;font-size:.85rem}}

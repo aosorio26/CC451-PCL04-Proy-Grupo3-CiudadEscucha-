@@ -188,7 +188,11 @@ app.get("/api/export", auth, async (req, res) => res.json({
   conversations: await all("SELECT role,content,created FROM conversations WHERE user_id=?", req.user.id),
   reports: await all("SELECT * FROM reports WHERE user_id=?", req.user.id)
 }));
-app.get("/api/reports", async (req, res) => res.json(await listReports(req.user)));
+app.get("/api/reports", wrap(async (req, res) => {
+  const filters=z.object({q:z.string().max(200).optional(),status:z.enum(statuses).optional(),category:z.enum(categories).optional(),district:z.string().max(80).optional(),urgency:z.enum(['Baja','Media','Alta']).optional(),from:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),recent:z.enum(['true','false']).optional(),scope:z.enum(['mine','following']).optional()}).parse(req.query);
+  if(filters.scope && !req.user)return res.status(401).json({error:'Inicia sesión para consultar tus reportes.'});
+  res.json(await listReports(req.user,filters));
+}));
 app.post("/api/reports/duplicates", auth, wrap(async (req, res) => res.json(await duplicates(reportSchema.parse(req.body)))));
 app.post("/api/reports", auth, wrap(async (req, res) => {
   if (req.body.confirmed !== true) return res.status(400).json({
