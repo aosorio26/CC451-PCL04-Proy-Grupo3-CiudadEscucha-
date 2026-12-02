@@ -460,7 +460,7 @@ app.post("/api/assistant/message", auth, rateLimit({
     ...JSON.parse(req.user.prefs)
   };
   const context = {
-    mascotName: prefs.mascotId === "rabbit2" ? "Rescue Rabbit 2" : "Rescue Rabbit 1",
+    mascotName: prefs.mascotId === "rabbit2" ? "Rescue Cuy" : "Rescue Rabbit",
     emotion: prefs.emotion,
     rhythm: {
       rate: prefs.rate,

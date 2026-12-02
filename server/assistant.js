@@ -91,6 +91,6 @@ export function getProvider(mascotId) {
 }
 export const demoEnabled = () => process.env.AI_DEMO_MODE === "true";
 export function mascotCatalog(){return [
- {id:"rabbit1",name:"Rescue Rabbit 1",image:"/rescue-rabbit.png",available:!!getProvider("rabbit1") || demoEnabled()},
- {id:"rabbit2",name:"Rescue Rabbit 2",image:"/rescue-rabbit-2.png",available:!!getProvider("rabbit2") || demoEnabled()}
+ {id:"rabbit1",name:"Rescue Rabbit",image:"/rescue-rabbit.png",available:!!getProvider("rabbit1") || demoEnabled()},
+ {id:"rabbit2",name:"Rescue Cuy",image:"/rescue-rabbit-2.png",available:!!getProvider("rabbit2") || demoEnabled()}
 ];}
