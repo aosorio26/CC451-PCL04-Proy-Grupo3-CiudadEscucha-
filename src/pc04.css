@@ -37,3 +37,23 @@ button:active,.primary:active,.secondary:active{transform:translateY(1px)}button
 :root[data-theme=dark][data-contrast=high] .brand-image{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
 
 .assistant-fab{background:var(--surface);border:1px solid var(--line)}.assistant-fab .pet-pose{display:block;width:40px;height:44px;flex:none}
+
+/* Login only: natural flow prevents overlapping logos and fields on phones. */
+.auth-main:has(.login-screen)>.route-companion{display:none}
+.login-screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0;max-width:1000px;margin:32px auto;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--surface)}
+.login-screen .auth-brand{padding:36px;display:flex;flex-direction:column;align-items:flex-start;gap:18px;background:var(--soft);color:var(--ink)}
+.login-screen .auth-brand .brand{display:block;max-width:100%}
+.login-screen .auth-brand .brand-image{position:static;inset:auto;display:block;width:210px;max-width:100%;height:auto;margin:0;object-fit:contain;mix-blend-mode:multiply}
+:root[data-theme=dark] .login-screen .brand-image{mix-blend-mode:screen}
+.login-screen .auth-brand h1{font-size:clamp(1.6rem,3vw,2.6rem);line-height:1.2;margin:0;max-width:none;color:var(--ink)}
+.login-screen .auth-brand h1 em{color:var(--primary)}
+.login-screen .auth-brand p,.login-screen .auth-brand small{color:var(--muted);max-width:none;margin:0}
+.login-screen .login-pet{width:130px;height:144px;align-self:center}
+.login-screen .auth-form{padding:36px;max-width:480px;min-width:0;align-self:center;color:var(--ink)}
+.login-screen .auth-form h1{font-size:1.8rem;line-height:1.25;margin:10px 0 14px}
+.login-screen .auth-form form{display:grid;gap:16px;margin-top:24px}
+.login-screen .auth-form label{display:grid;gap:8px;margin:0}
+.login-screen .auth-form input{width:100%;min-width:0;font-size:16px;min-height:48px}
+.login-screen .auth-form .primary{background:var(--primary);color:var(--surface);min-height:48px;white-space:normal}
+.login-screen .auth-form a{text-decoration:underline}
+@media(max-width:700px){.login-screen{grid-template-columns:minmax(0,1fr);margin:16px 12px;border-radius:18px}.login-screen .auth-brand{padding:24px;gap:12px}.login-screen .auth-brand .brand-image{width:180px}.login-screen .auth-brand h1 br{display:none}.login-screen .auth-brand h1{font-size:1.65rem}.login-screen .login-pet,.login-screen .auth-brand small{display:none}.login-screen .auth-form{padding:24px;width:100%;max-width:none}.login-screen .auth-form h1{font-size:1.6rem}.login-screen .auth-form>p{font-size:.9rem}}

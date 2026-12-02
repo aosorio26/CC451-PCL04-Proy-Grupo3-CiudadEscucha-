@@ -21,7 +21,7 @@ export function Auth({ register = false }) {
     navigate = useNavigate(),
     [busy, setBusy] = useState(false);
   return (
-    <div className="auth-layout">
+    <div className={register ? "auth-layout" : "auth-layout login-screen"}>
       <section className="auth-brand">
         <Link to="/" className="brand">
           <img className="brand-image" src="/ciudad-escucha-logo.png" alt="Ciudad Escucha"/>
@@ -34,10 +34,10 @@ export function Auth({ register = false }) {
           <em>tu voz.</em>
         </h1>
         <p>Reporta, conecta y acompaña los cambios de tu barrio.</p>
-        <img
+        {!register ? <PetPose pose="welcome" className="login-pet"/> : <img
           src="/parque-ciudad.png"
           alt="Ilustración de un barrio con árboles y edificios"
-        />
+        />}
         <small>Lima Metropolitana · Comunidad que cuida</small>
       </section>
       <section className="auth-form">
