@@ -32,7 +32,7 @@ Para crear reportes, transforma lo relatado en un título claro (8-120 caractere
           ],
           response_format: { type: "json_object" },
           ...((this.base.includes("api.groq.com") && this.model.startsWith("openai/gpt-oss")) || (this.base.includes("api.openai.com") && this.model.startsWith("gpt-5"))
-            ? {max_completion_tokens:2048,reasoning_effort:"low"}
+            ? {max_completion_tokens:4096,reasoning_effort:"low"}
             : {max_tokens:2048}),
         }),
         signal: AbortSignal.timeout(18000),
@@ -76,12 +76,12 @@ Para crear reportes, transforma lo relatado en un título claro (8-120 caractere
           district: z.enum(Object.keys(districts)).optional(),
           address: z.string().max(250).optional(),
         })
-        .parse(JSON.parse(content));
+        .parse(Object.fromEntries(Object.entries(JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, "").trim(), (key,value) => value === null ? undefined : value)).filter(([,value]) => value !== null)));
     }
   }
 }
 export function getProvider(mascotId) {
-  const name = mascotId === "rabbit2" ? "gemini" : (process.env.RABBIT1_PROVIDER || (process.env.OPENAI_API_KEY ? "openai" : "groq"));
+  const name = mascotId === "rabbit2" ? "gemini" : (process.env.RABBIT1_PROVIDER?.trim().toLowerCase() || (process.env.OPENAI_API_KEY?.trim() ? "openai" : "groq"));
   const config = {
     openai: ["https://api.openai.com/v1", process.env.OPENAI_MODEL || "gpt-5-mini", process.env.OPENAI_API_KEY],
     groq: ["https://api.groq.com/openai/v1", process.env.GROQ_MODEL || "openai/gpt-oss-120b", process.env.GROQ_API_KEY || (process.env.LLM_PROVIDER === "groq" ? process.env.LLM_API_KEY : "")],

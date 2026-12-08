@@ -253,6 +253,7 @@ function Layout() {
                 <Settings size={20} />
                 Ajustes
               </NavLink>
+              <NavLink to="/asistente"><MessageCircle size={20} />Asistente</NavLink>
               <NavLink to="/voz">
                 <Mic size={20} />
                 Modo solo voz

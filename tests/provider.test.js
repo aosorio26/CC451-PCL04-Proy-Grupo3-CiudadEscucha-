@@ -51,3 +51,12 @@ test("contrato LLM con transporte simulado explícito: JSON, contexto y rechazo 
     globalThis.fetch = original;
   }
 });
+
+test('proveedor acepta JSON cercado y campos opcionales null sin perder validación',async()=>{
+ const original=globalThis.fetch;
+ try {
+ globalThis.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:'```json\n{"reply":"Hola","title":null,"query":{"scope":"mine","status":null}}\n```'}}]})});
+ const result=await new CompatibleProvider('https://example.invalid','test','test').suggest('hola',{},'breve');
+ assert.equal(result.reply,'Hola');assert.equal(result.title,undefined);assert.equal(result.query.scope,'mine');
+ }finally{globalThis.fetch=original;}
+});
