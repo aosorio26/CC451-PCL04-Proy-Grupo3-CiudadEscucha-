@@ -20,7 +20,16 @@ export function captureSpeech({
     clearTimeout(limit);
     clearTimeout(restart);
   };
-  const text = () => [base, current].filter(Boolean).join(" ").trim();
+  const text = () => {
+    if (!base) return current;
+    if (!current) return base;
+    const a=base.split(/\s+/), b=current.split(/\s+/);
+    // Remove replayed multi-word boundary after mobile service restarts.
+    for(let n=Math.min(a.length,b.length);n>=2;n--)
+      if(a.slice(-n).join(" ").toLocaleLowerCase()===b.slice(0,n).join(" ").toLocaleLowerCase())
+        return [...a,...b.slice(n)].join(" ");
+    return base+" "+current;
+  };
   function finish() {
     if (finished) return;
     finished = true;
@@ -41,10 +50,18 @@ export function captureSpeech({
     r.lang = "es-PE";
     r.continuous = true;
     r.interimResults = true;
+    const session = r;
     r.onresult = (e) => {
-      current = Array.from(e.results, (result) => result[0].transcript)
-        .join(" ")
-        .trim();
+      if (!active || r !== session) return;
+      const segments = Array.from(e.results, result => result[0].transcript.trim());
+      // Android sometimes returns cumulative hypotheses as separate results.
+      current = segments.reduce((all, part) => {
+        if (!part) return all;
+        if (!all) return part;
+        if (part.toLocaleLowerCase().startsWith(all.toLocaleLowerCase())) return part;
+        if (all.toLocaleLowerCase() === part.toLocaleLowerCase()) return all;
+        return all + " " + part;
+      }, "");
       onText(text());
       clearTimeout(idle);
       if (silenceMs) idle = setTimeout(finish, silenceMs);
@@ -66,7 +83,7 @@ export function captureSpeech({
       onError(e.error);
     };
     r.onend = () => {
-      if (!active) return;
+      if (!active || r !== session) return;
       base = text();
       current = "";
       restart = setTimeout(() => {

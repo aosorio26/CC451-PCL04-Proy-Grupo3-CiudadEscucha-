@@ -1,3 +1,4 @@
+import { preparePhoto } from "./photo";
 import {PetPose} from "./PetPose";
 import {RemovedReports} from "./ReportLifecycle";
 import {Personalization} from "./Mascots";
@@ -474,8 +475,7 @@ export function Profile({ neighbor = false }) {
   async function changeAvatar(file) {
     setAvatarBusy(true);
     await act(async () => {
-      if (file && (!["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 5*1024*1024)) throw new Error("Usa JPG, PNG o WebP de hasta 5 MB.");
-      const image = file ? await new Promise((resolve,reject) => {const reader = new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("No se pudo leer el archivo."));reader.readAsDataURL(file);}) : null;
+      const image = file ? await preparePhoto(file) : null;
       const updated = await api("/me/avatar",{method:"PUT",body:{image}});
       setUser(updated); await load();
     }, file ? "Avatar actualizado." : "Avatar eliminado.");
@@ -585,7 +585,7 @@ export function Profile({ neighbor = false }) {
       {own && (
         <section className="panel">
           <h2>Tu presentación</h2>
-          <label>Subir avatar<input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)changeAvatar(file);}} /></label>
+          <label>Subir avatar<input type="file" accept="image/*" disabled={avatarBusy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)changeAvatar(file);}} /></label>
           <p>JPG, PNG o WebP, hasta 5 MB. Se recorta al centro y se eliminan metadatos. La foto se muestra en tu perfil público.</p>
           {avatarBusy && <p role="status">Guardando avatar…</p>}
           {user.avatar && <button type="button" className="secondary" disabled={avatarBusy} onClick={()=>changeAvatar(null)}>Quitar avatar</button>}

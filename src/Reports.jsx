@@ -1,3 +1,4 @@
+import { preparePhoto } from "./photo";
 import {ReportActions} from "./ReportLifecycle";
 import React, { useEffect, useState, useRef } from "react";
 import {
@@ -674,28 +675,16 @@ export function ReportForm({
   }
   async function photo(file) {
     if (!file) return;
-    if (
-      !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-      file.size > 5 * 1024 * 1024
-    ) {
-      await act(() => {
-        throw new Error("Usa una foto JPG, PNG o WebP de hasta 5 MB.");
-      });
-      return;
-    }
     setBusy(true);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      setPhotoPreview(reader.result);
-      const data = await act(() =>
-        api("/uploads", { method: "POST", body: { image: reader.result } }),
-      );
-      if (data) patch({ photo: data.url });
-      setBusy(false);
-    };
-    reader.onerror = () => setBusy(false);
-    reader.readAsDataURL(file);
+    try {
+      await act(async () => {
+        const image = await preparePhoto(file);
+        const data = await api("/uploads", {method:"POST", body:{image}});
+        setPhotoPreview(image); patch({photo:data.url});
+      });
+    } finally { setBusy(false); }
   }
+
   return (
     <div className="form-wrap">
       <p className="eyebrow">
@@ -888,7 +877,7 @@ export function ReportForm({
                 <input
                   ref={cameraInput}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   capture="environment"
                   aria-label="Tomar fotografía con la cámara"
                   hidden
@@ -906,10 +895,10 @@ export function ReportForm({
                 <p>O elige una imagen de tu galería abajo.</p>
               </div>
               <label>
-                Fotografía opcional · JPG, PNG o WebP, hasta 5 MB
+                Fotografía opcional · hasta 25 MB; se optimiza antes de subir
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={(e) => photo(e.target.files[0])}
                   disabled={offline || busy}
                 />
