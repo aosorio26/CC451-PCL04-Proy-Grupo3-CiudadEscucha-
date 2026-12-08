@@ -11,7 +11,7 @@ import { db, all, one, run, transaction, dataDir } from "./db.js";
 import { session, auth, roles, signIn, hashPassword, checkPassword } from "./auth.js";
 import { categories, districts, statuses, prefsSchema, defaults, reportSchema } from "./domain.js";
 import { now, notify, publicUser, reportView, listReports, duplicates, createReport, updateStatus, changeLifecycle } from "./reports.js";
-import { reverseGeocode } from "./geocoding.js";
+import { reverseGeocode, searchAddress } from "./geocoding.js";
 import { getProvider, mascotCatalog, demoEnabled } from "./assistant.js";
 export const app = express();
 app.disable("x-powered-by");
@@ -366,7 +366,8 @@ app.post("/api/uploads", auth, wrap(async (req, res) => {
     error: "La foto debe pesar menos de 5 MB."
   });
   const id = randomUUID() + ".webp";
-  const encoded = await sharp(buffer, {
+  let encoded;
+  try { encoded = await sharp(buffer, {
     limitInputPixels: 24000000
   }).rotate().resize({
     width: 1600,
@@ -376,6 +377,7 @@ app.post("/api/uploads", auth, wrap(async (req, res) => {
   }).webp({
     quality: 82
   }).toBuffer();
+  } catch { return res.status(400).json({error:"No pudimos leer la fotografía. Prueba exportarla como JPG."}); }
     await run("INSERT INTO media(id,content) VALUES(?,?)", id, encoded);
   res.json({
     url: "/uploads/" + id
@@ -425,6 +427,10 @@ app.delete("/api/assistant/history", auth, async (req, res) => {
     ok: true
   });
 });
+app.get("/api/geocode/search", auth, rateLimit({windowMs:60000,limit:20}), wrap(async(req,res)=>{
+  const q=z.string().trim().min(3).max(250).parse(req.query.q);
+  try {res.json(await searchAddress(q));} catch(e) {res.status(503).json({error:e.message});}
+}));
 app.get("/api/geocode/reverse", auth, rateLimit({
   windowMs: 60000,
   limit: 20

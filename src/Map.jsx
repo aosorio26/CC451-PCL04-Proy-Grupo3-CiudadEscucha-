@@ -1,3 +1,4 @@
+import { api } from "./api";
 import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -12,6 +13,8 @@ export default function CityMap({
   point,
   height = 440,
 }) {
+  const [query,setQuery]=useState(""),[results,setResults]=useState([]),[searching,setSearching]=useState(false),[searchError,setSearchError]=useState("");
+  const searchMarker = useRef(null);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
   const [tileState, setTileState] = useState("loading");
@@ -119,8 +122,28 @@ export default function CityMap({
       cancelled = true;
     };
   }, [reports, mode, point?.[0], point?.[1]]);
+  async function search() {
+    if(searching || query.trim().length<3)return;
+    setSearching(true);setSearchError("");setResults([]);
+    try {const rows=await api(`/geocode/search?q=${encodeURIComponent(query.trim())}`);setResults(rows);if(!rows.length)setSearchError("No encontramos esa dirección. Añade el distrito o una referencia.");}
+    catch(e){setSearchError(e.message);}finally{setSearching(false);}
+  }
   return (
     <>
+      <div className="panel" role="search" aria-label="Buscar ubicación">
+        <label>Buscar dirección o lugar<input value={query} onChange={e=>{setQuery(e.target.value);setResults([]);}} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();search();}}} placeholder="Ej.: Parque Kennedy, Miraflores" /></label>
+        <button type="button" className="secondary" disabled={searching || query.trim().length<3} onClick={search}>{searching?"Buscando…":"Buscar ubicación"}</button>
+        {searchError && <p role="status">{searchError}</p>}
+        <ul>{results.map((row,i)=><li key={i}><button type="button" className="text-button" onClick={()=>{
+          map.current?.setView([row.lat,row.lng],17);
+          if(!pickRef.current && map.current){
+            searchMarker.current?.remove();
+            searchMarker.current=L.circleMarker([row.lat,row.lng],{radius:10,color:"#167ac6",fillOpacity:.8}).addTo(map.current);
+          }
+          pickRef.current?.([row.lat,row.lng]);
+          setResults([]);setQuery(row.label);
+        }}>{row.label}</button></li>)}</ul>
+      </div>
       {tileState !== "ready" && (
         <p className="map-caption" role="status">
           {tileState === "loading"

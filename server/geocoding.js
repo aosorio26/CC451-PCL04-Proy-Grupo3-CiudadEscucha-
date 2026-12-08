@@ -85,3 +85,25 @@ export async function reverseGeocode(lat, lng) {
     queued--;
   }
 }
+
+export async function searchAddress(query) {
+  const key = "search:" + norm(query);
+  if (cache.has(key)) return cache.get(key);
+  if (queued >= 8) throw Error("El mapa está ocupado. Inténtalo en unos segundos.");
+  queued++;
+  const task = chain.then(async () => {
+    if (cache.has(key)) return cache.get(key);
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, next-Date.now())));
+    next = Date.now()+1100;
+    const url = new URL(process.env.GEOCODER_SEARCH_URL || "https://nominatim.openstreetmap.org/search");
+    url.search = new URLSearchParams({q:query,format:"jsonv2",addressdetails:"1",limit:"5",countrycodes:"pe",viewbox:"-77.3,-11.5,-76.5,-12.6",bounded:"1","accept-language":"es"});
+    const response = await fetch(url,{headers:{"User-Agent":process.env.GEOCODER_USER_AGENT || "CiudadEscucha/1.0 (interactive map lookup)"},signal:AbortSignal.timeout(8000)});
+    if (!response.ok) throw Error("No pudimos buscar la dirección. Inténtalo nuevamente.");
+    const rows = await response.json();
+    const results = rows.map(row => ({...decodeAddress(row),label:row.display_name,lat:Number(row.lat),lng:Number(row.lon)})).filter(row=>Number.isFinite(row.lat)&&Number.isFinite(row.lng)&&row.lat>=-12.6&&row.lat<=-11.5&&row.lng>=-77.3&&row.lng<=-76.5);
+    if(cache.size>=300) cache.delete(cache.keys().next().value);
+    cache.set(key,results);return results;
+  });
+  chain=task.catch(()=>{});
+  try{return await task;}finally{queued--;}
+}
