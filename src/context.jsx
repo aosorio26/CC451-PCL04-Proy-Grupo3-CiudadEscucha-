@@ -3,6 +3,7 @@ import { api } from "./api";
 const Context = createContext();
 export const useApp = () => useContext(Context);
 export function Provider({ children }) {
+  const [quickWelcome, setQuickWelcome] = useState(false);
   const [user, setUser] = useState(null),
     [config, setConfig] = useState(null),
     [reports, setReports] = useState([]),
@@ -172,6 +173,8 @@ export function Provider({ children }) {
       value={{
         user,
         setUser,
+        quickWelcome,
+        setQuickWelcome,
         config,
         reports,
         refresh,

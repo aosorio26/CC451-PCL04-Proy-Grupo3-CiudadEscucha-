@@ -60,6 +60,23 @@ const updateSW = registerSW({
     window.dispatchEvent(new Event("ce-update"));
   },
 });
+function QuickWelcome() {
+  const {user,quickWelcome,setQuickWelcome}=useApp();
+  if(!user || !quickWelcome)return null;
+  return <section className="panel quick-welcome" aria-labelledby="quick-welcome-title">
+    <PetPose pose="welcome" />
+    <div><h2 id="quick-welcome-title">¿Qué quieres hacer hoy?</h2>
+      <p>Estoy aquí para ayudarte. Elige por dónde empezamos.</p>
+      <nav className="actions" aria-label="Opciones de bienvenida">
+        <Link className="primary" to="/reportar" onClick={()=>setQuickWelcome(false)}>Crear un reporte</Link>
+        <Link className="secondary" to="/mapa" onClick={()=>setQuickWelcome(false)}>Buscar en el mapa</Link>
+        <Link className="secondary" to="/asistente" onClick={()=>setQuickWelcome(false)}>Hablar con el asistente</Link>
+      </nav>
+      <button className="text-button" onClick={()=>setQuickWelcome(false)}>Ahora no</button>
+    </div>
+  </section>;
+}
+
 function Require({ children, operator = false }) {
   const { user } = useApp();
   if (!user) return <Navigate to="/login" replace />;
@@ -391,6 +408,7 @@ function Layout() {
             .
           </p>
         )}
+        {!authPage && <QuickWelcome />}
         <Routes>
           <Route
             path="/"

@@ -18,7 +18,7 @@ import { useApp } from "./context";
 import { api, download, date } from "./api";
 import { ReportCard, Filters, filterReports, Badge } from "./Reports";
 export function Auth({ register = false }) {
-  const { act, setUser, setPrefs, config } = useApp(),
+  const { act, setUser, setPrefs, config, setQuickWelcome } = useApp(),
     navigate = useNavigate(),
     [busy, setBusy] = useState(false);
   return (
@@ -62,6 +62,7 @@ export function Auth({ register = false }) {
             );
             setBusy(false);
             if (u) {
+              setQuickWelcome(true);
               setUser(u);
               setPrefs(u.prefs);
               navigate(
