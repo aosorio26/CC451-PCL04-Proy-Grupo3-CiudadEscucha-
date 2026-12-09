@@ -51,7 +51,7 @@ export default function Assistant() {
   return (
     <div className="chat-product">
       <header className="chat-intro">
-        <PetPose className="chat-mascot" pose={view.busy?"think":view.ready?"celebrate":"speak"}/>
+        <PetPose className="chat-mascot" pose={view.busy?"think":view.ready?"guide":"speak"}/>
         <div>
           <p className="eyebrow">CONTIGO, PASO A PASO</p>
           <h1>Hola, soy {pet.name}</h1>
@@ -61,6 +61,17 @@ export default function Assistant() {
           </p>
         </div>
       </header>
+        {pet.available && (
+          <label className="check ai-consent">
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            Autorizo enviar mi texto y contexto al proveedor de IA
+          </label>
+        )}
+
       <MascotPicker disabled={view.busy}/><MoodChoice/>
       {!pet.available && (
         <div className="notice" role="status">
@@ -105,12 +116,16 @@ export default function Assistant() {
           ))}
         </section>
       )}
-      {view.draft.title && (
-        <section className="panel draft-card" aria-label="Borrador del reporte">
+      <section className="panel report-workspace" aria-label="Preparar y enviar reporte">
+      {Object.values(view.draft).some(Boolean) && (
+        <p className="notice" role="status"><strong>Aún no enviado.</strong> Conversar con el asistente no publica el reporte. Completa los datos y pulsa «Confirmar y publicar reporte».</p>
+      )}
+      {Object.values(view.draft).some(Boolean) && (
+        <section className="draft-card" aria-label="Borrador del reporte">
           <span className="eyebrow">
             {view.ready ? "LISTO PARA TU REVISIÓN" : "BORRADOR EN PROGRESO"}
           </span>
-          <h2>{view.draft.title}</h2>
+          <h2>{view.draft.title || "Completemos tu reporte"}</h2>
           <p>{view.draft.description}</p>
           <dl>
             <dt>Ubicación</dt>
@@ -134,6 +149,10 @@ export default function Assistant() {
           >
             Editar todos los campos y ubicación
           </button>
+          {!view.ready && <p role="status">Falta completar: {[!view.draft.title && "título", !view.draft.description && "descripción", !view.draft.category && "categoría", !view.draft.district && "distrito", !view.draft.address && "dirección"].filter(Boolean).join(", ") || "revisa los datos con el asistente"}. Responde abajo o edita el borrador.</p>}
+          <button type="button" className="text-button" disabled={view.busy} onClick={()=>{
+            if(window.confirm("¿Descartar el borrador sin enviarlo? Después podrás consultar otros reportes.")){engine.current.reset();setConfirmed(false);setMessage("");}
+          }}>Descartar borrador y hacer otra consulta</button>
           {view.ready && (
             <>
               <label className="check">
@@ -162,18 +181,8 @@ export default function Assistant() {
           )}
         </section>
       )}
-      <form className="panel chat-composer" onSubmit={send}>
-        {pet.available && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={consent}
-              onChange={(e) => setConsent(e.target.checked)}
-            />
-            Autorizo enviar mi texto y contexto al proveedor de IA
-          </label>
-        )}
-        <label htmlFor="chat-text">Mensaje o transcripción editable</label>
+      <form className="chat-composer" onSubmit={send}>
+        <label htmlFor="chat-text">Respuesta al asistente (no publica el reporte)</label>
         <textarea
           id="chat-text"
           value={message}
@@ -189,11 +198,12 @@ export default function Assistant() {
             disabled={!pet.available || !consent || view.busy}
           >
             <Send size={18} />
-            Enviar
+            Enviar mensaje
           </button>
         </div>
-        <Link to="/voz">Continuar en modo solo voz</Link>
+        {!Object.values(view.draft).some(Boolean) && <Link to="/voz">Abrir modo solo voz</Link>}
       </form>
+      </section>
     </div>
   );
 }

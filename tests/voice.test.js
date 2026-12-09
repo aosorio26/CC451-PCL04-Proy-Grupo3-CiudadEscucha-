@@ -22,3 +22,10 @@ test('Android puede capturar frases sin modo continuo y avisa si el servicio no 
  captureSpeech({Speech,continuous:false,responseTimeoutMs:20,onError:e=>error=e});
  assert.equal(r.continuous,false);await new Promise(resolve=>setTimeout(resolve,40));assert.equal(error,'no-result');
 });
+
+test('consulta no oculta ni reemplaza un borrador pendiente y cancelar permite continuar',async()=>{
+ const api=async(path,{body})=>body.message==='crear'?{reply:'Distrito?',intent:'draft',draft:{title:'Semáforo averiado'},ready:false}:{reply:'Resultados',intent:'query',reports:[{id:'otro'}],draft:{},ready:false};
+ const c=createConversation({api});await c.send('crear',true);
+ const r=await c.send('consultar',true);assert.equal(r.blockedByDraft,true);assert.equal(c.state().draft.title,'Semáforo averiado');assert.equal(c.state().reports.length,0);
+ c.reset();await c.send('consultar',true);assert.equal(c.state().reports.length,1);
+});

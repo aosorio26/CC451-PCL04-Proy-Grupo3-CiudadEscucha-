@@ -77,3 +77,7 @@ button:active,.primary:active,.secondary:active{transform:translateY(1px)}button
 .ai-consent { padding: 16px; margin: 0 0 20px; border: 2px solid #b42318; border-radius: 12px; color: #b42318; background: #fff1f0; font-weight: 700; }
 [data-theme="dark"] .ai-consent { color: #ffb4ab; background: #381916; border-color: #ffb4ab; }
 .ai-consent input { accent-color: #b42318; }
+
+.report-workspace { display: flex; flex-direction: column; gap: 16px; }
+.report-workspace .draft-card, .report-workspace .chat-composer { margin: 0; box-shadow: none; width: 100%; }
+.report-workspace .chat-composer { border-top: 1px solid currentColor; padding-top: 16px; }

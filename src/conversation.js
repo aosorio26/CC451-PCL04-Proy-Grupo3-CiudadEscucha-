@@ -36,6 +36,13 @@ export function createConversation({
         method: "POST",
         body: { message, draft, consent, mode, conversation: previous },
       });
+      if (result.intent === "query" && Object.values(draft).some(Boolean)) {
+        const reply = "Tu reporte aún NO está enviado. Primero completa y confirma el borrador, o cancélalo para consultar otros reportes.";
+        reports = [];
+        history.push({role:"assistant",text:reply,mascotName:result.mascotName});
+        emit();
+        return {reply,intent:"help",draft:{...draft},ready,blockedByDraft:true};
+      }
       const changed =
         JSON.stringify(draft) !== JSON.stringify(result.draft || draft);
       draft = result.draft || draft;
@@ -90,6 +97,7 @@ export function createConversation({
     prepared = null;
     reports = [];
     published = null;
+    reports = [];
     emit();
   }
   return { send, confirm, reset, state, summary };
