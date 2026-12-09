@@ -1,3 +1,4 @@
+import {asksForOwnReports} from "./assistant-feedback.js";
 import {categories, districts} from './domain.js';
 const clean = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 /** Explicit local simulation. No external model, no writes and no invented results. */
@@ -5,7 +6,7 @@ export function simulatedSuggestion(message, context = {}) {
   const text = clean(message), draft = {...context.draft};
   const district = Object.keys(districts).sort((a,b)=>b.length-a.length).find(d => text.includes(clean(d)));
   if (/consult|ver |buscar|recientes|resuelt|solucionad|mis reportes/.test(text) && !/crear|reportar|modificar|cambiar/.test(text)) {
-    return {intent:'query', reply:'Consulto los reportes guardados.', query:{scope:/mis|mios|mi reporte/.test(text)?'mine':'district', ...(district?{district}:{}), ...(/resuelt|solucionad/.test(text)?{status:'Resuelto'}:{})}};
+    return {intent:'query', reply:'Consulto los reportes guardados.', query:{scope:asksForOwnReports(message)?'mine':'district', ...(district?{district}:{}), ...(/resuelt|solucionad/.test(text)?{status:'Resuelto'}:{})}};
   }
   if (/ayuda|que puedes|hola/.test(text)) return {intent:'help',reply:'Puedo simular crear, modificar o consultar reportes. ¿Qué deseas hacer?'};
   if (district) draft.district = district;

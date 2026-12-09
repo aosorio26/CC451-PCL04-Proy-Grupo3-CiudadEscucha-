@@ -158,7 +158,7 @@ export function Explore({ mine = false }) {
       status: search.get("status") || "",
     })),
     [mode, setMode] = useState(
-      mine ? "Lista accesible" : prefs.view || "Marcadores",
+      mine || search.toString() ? "Lista accesible" : prefs.view || "Marcadores",
     ),
     [following, setFollowing] = useState(false);
   const [data,setData]=useState([]), [searchBusy,setSearchBusy]=useState(false), [searchError,setSearchError]=useState('');
@@ -203,7 +203,7 @@ export function Explore({ mine = false }) {
       )}
       <section className="incident-search" aria-label="Buscar incidencias">
         <label>Buscar en tu ciudad
-          <input type="search" maxLength={200} placeholder="Título, calle, categoría o código…" value={filters.q || ""} onChange={e=>setFilters({...filters,q:e.target.value})} />
+          <input type="search" maxLength={200} placeholder="Título, calle, categoría o código…" value={filters.q || ""} onChange={e=>{setFilters({...filters,q:e.target.value});setMode("Lista accesible");}} />
         </label>
         <button type="button" className="text-button" disabled={!filters.q} onClick={()=>setFilters({...filters,q:''})}>Limpiar búsqueda</button>
         <p role="status" aria-live="polite">{searchBusy?'Buscando incidencias…':searchError || (!data.length?'No encontramos coincidencias. Prueba otra palabra o quita un filtro.':`${data.length} coincidencias`)}</p>
@@ -236,7 +236,7 @@ export function Explore({ mine = false }) {
         title="Encuentra lo que te importa"
       >
         <Filters filters={filters} setFilters={setFilters} />
-        <button className="primary wide" onClick={() => setFilterOpen(false)}>
+        <button className="primary wide" onClick={() => {setFilterOpen(false);setMode("Lista accesible");}}>
           Ver {data.length} incidencias
         </button>
       </Sheet>
@@ -915,13 +915,15 @@ export function ReportForm({
               {draft.photo && (
                 <>
                   <label>
-                    Descripción de la foto
+                    Descripción de la foto (opcional)
                     <input
                       maxLength={200}
+                      aria-describedby="photo-description-help"
                       value={draft.photo_alt}
                       onChange={(e) => patch({ photo_alt: e.target.value })}
                     />
                   </label>
+                  <small id="photo-description-help">Puedes dejarla vacía. Solo describe lo que se ve en la imagen; no necesitas repetir el reporte.</small>
                   <button
                     type="button"
                     className="text-button"

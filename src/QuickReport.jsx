@@ -27,7 +27,7 @@ export default function QuickReport() {
         <PetPose className="chat-mascot" pose="guide"/><h1>Cuéntalo una vez. Ajústalo a tu manera.</h1><MascotPicker disabled={busy}/>
         <p>
           Describe qué pasó y dónde. La IA prepara una propuesta; puedes
-          modificar todos los campos antes de publicar.
+          modificar todos los campos antes de publicar. Puedes escribir frases largas: la IA las resumirá en un título breve y conservará los detalles en la descripción.
         </p>
         <label>
           Descripción para la IA

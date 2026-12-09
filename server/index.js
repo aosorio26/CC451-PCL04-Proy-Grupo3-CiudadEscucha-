@@ -1,3 +1,4 @@
+import {asksForOwnReports, conciseDraftTitle} from "./assistant-feedback.js";
 import { simulatedSuggestion } from "./demo-assistant.js";
 import express from "express";
 import helmet from "helmet";
@@ -495,6 +496,7 @@ app.post("/api/assistant/message", auth, rateLimit({
       result = simulatedSuggestion(message, context);
       simulated = true;
     }
+  result = conciseDraftTitle(result);
   if (prefs.history) {
     await run("INSERT INTO conversations(user_id,role,content,created) VALUES(?,?,?,?)", req.user.id, "user", message, now());
     await run("INSERT INTO conversations(user_id,role,content,created) VALUES(?,?,?,?)", req.user.id, "assistant", (simulated ? "Demostración: respuesta simulada. " : "") + result.reply, now());
@@ -525,7 +527,8 @@ app.post("/api/assistant/message", auth, rateLimit({
   }
   let matches, count, queryReply;
   if (result.intent === "query" && result.query) {
-    const q = result.query;
+    const q = {...result.query};
+    if (asksForOwnReports(message)) q.scope = "mine";
     let rows = await listReports(req.user);
     if (q.scope === "mine") rows = rows.filter(r => r.user_id === req.user.id);else if (q.scope === "following") rows = rows.filter(r => r.following);else if (q.scope === "district") rows = rows.filter(r => r.district === (q.district || prefs.district));else {
       const normalize = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
