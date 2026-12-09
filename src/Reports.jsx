@@ -152,6 +152,8 @@ export function Explore({ mine = false }) {
   const [filterOpen, setFilterOpen] = useState(false);
   const { reports, user, prefs } = useApp(),
     [filters, setFilters] = useState(() => ({
+      q: search.get("q") || "",
+      recent: search.get("recent") === "true",
       category: search.get("category") || "",
       status: search.get("status") || "",
     })),

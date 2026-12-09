@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   MapPin,
   ChevronRight,
@@ -100,6 +100,8 @@ function ActionTile({ to, icon: Icon, title, subtitle, tone }) {
   );
 }
 export function MobileHome() {
+  const navigate = useNavigate();
+  const [homeQuery,setHomeQuery] = useState("");
   const { user, reports, prefs, refresh, act, offline } = useApp();
   const [tab, setTab] = useState("Cerca de ti"),
     [busy, setBusy] = useState(false);
@@ -135,6 +137,20 @@ export function MobileHome() {
           <ChevronRight size={14} />
         </Link>
       </ScreenHeading>
+      <section className="panel home-search" aria-label="Búsqueda de incidencias">
+        <form role="search" onSubmit={e=>{e.preventDefault();const q=homeQuery.trim();if(q)navigate('/mapa?q='+encodeURIComponent(q));}}>
+          <label htmlFor="home-search-input">¿Qué buscas en tu barrio?</label>
+          <div className="home-search-row">
+            <input id="home-search-input" type="search" maxLength={200} value={homeQuery} onChange={e=>setHomeQuery(e.target.value)} placeholder="Incidencia, calle, distrito o código" />
+            <button className="primary" type="submit" disabled={!homeQuery.trim()}>Buscar</button>
+          </div>
+        </form>
+        <nav className="actions" aria-label="Búsquedas rápidas">
+          <Link className="secondary" to="/mapa?status=Reportado">Reportados</Link>
+          <Link className="secondary" to="/mapa?recent=true">Recientes</Link>
+          <Link className="secondary" to="/mapa">Ver mapa</Link>
+        </nav>
+      </section>
       <section className="app-hero">
         <div>
           <span className="hero-label">
