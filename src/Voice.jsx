@@ -10,6 +10,8 @@ export function Dictate({ onText, onComplete, label = "Dictar" }) {
   useEffect(() => () => session.current?.abort(), []);
   function start() {
     setError("");
+    session.current?.abort();
+    window.speechSynthesis?.cancel();
     setListening(true);
     session.current = captureSpeech({
       Speech,
@@ -22,9 +24,13 @@ export function Dictate({ onText, onComplete, label = "Dictar" }) {
       onError: (code) => {
         setListening(false);
         setError(
-          code === "not-allowed"
-            ? "Autoriza el micrófono para dictar."
-            : "La escucha se interrumpió. El texto capturado sigue disponible.",
+          ["not-allowed","service-not-allowed"].includes(code)
+            ? "Permite el micrófono en los ajustes de la app y de Chrome. Después vuelve a pulsar Dictar."
+            : code === "audio-capture"
+              ? "No se pudo abrir el micrófono. Cierra otras apps que estén grabando y vuelve a intentarlo."
+              : code === "network"
+                ? "El servicio de dictado no responde. Comprueba tu conexión o usa el micrófono del teclado."
+                : "No recibimos voz del servicio de Android. Abre la app en Chrome e inténtalo de nuevo, o toca el campo y usa el micrófono del teclado. El texto capturado se conserva.",
         );
       },
     });
@@ -44,7 +50,7 @@ export function Dictate({ onText, onComplete, label = "Dictar" }) {
         {listening
           ? "Habla con calma. Pulsa Terminar dictado cuando acabes (hasta 2 minutos)."
           : !Speech
-            ? "Dictado no disponible en este navegador."
+            ? "Dictado no disponible aquí. Puedes tocar el campo y usar el micrófono de tu teclado."
             : "Tu voz se convierte en texto editable."}
       </small>
       {error && <p role="alert">{error}</p>}

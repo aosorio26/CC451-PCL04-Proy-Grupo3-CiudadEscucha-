@@ -166,9 +166,9 @@ export function MobileHome() {
             <br />
             necesita nuestro barrio.
           </p>
-          <Link className="primary" to="/reportar">
+          <Link className="primary" to="/rapido">
             <Plus size={19} />
-            Crear reporte
+            Crear reporte rápido con IA
           </Link>
         </div>
         <div className="rabbit-scene">

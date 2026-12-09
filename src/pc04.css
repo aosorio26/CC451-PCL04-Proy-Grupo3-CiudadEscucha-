@@ -73,3 +73,7 @@ button:active,.primary:active,.secondary:active{transform:translateY(1px)}button
 .quick-welcome h2 { margin-top: 0; }
 .quick-welcome .actions { flex-wrap: wrap; }
 @media(max-width:600px) { .quick-welcome { align-items: flex-start; gap: 10px; } .quick-welcome > .pet-pose { width: 60px; height: 80px; } .quick-welcome .actions { flex-direction: column; align-items: stretch; } .quick-welcome > div { min-width: 0; } }
+
+.ai-consent { padding: 16px; margin: 0 0 20px; border: 2px solid #b42318; border-radius: 12px; color: #b42318; background: #fff1f0; font-weight: 700; }
+[data-theme="dark"] .ai-consent { color: #ffb4ab; background: #381916; border-color: #ffb4ab; }
+.ai-consent input { accent-color: #b42318; }

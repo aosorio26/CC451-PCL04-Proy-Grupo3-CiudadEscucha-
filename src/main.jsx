@@ -68,7 +68,8 @@ function QuickWelcome() {
     <div><h2 id="quick-welcome-title">¿Qué quieres hacer hoy?</h2>
       <p>Estoy aquí para ayudarte. Elige por dónde empezamos.</p>
       <nav className="actions" aria-label="Opciones de bienvenida">
-        <Link className="primary" to="/reportar" onClick={()=>setQuickWelcome(false)}>Crear un reporte</Link>
+        <Link className="primary" to="/rapido" onClick={()=>setQuickWelcome(false)}>Crear reporte rápido con IA</Link>
+        <Link className="secondary" to="/reportar" onClick={()=>setQuickWelcome(false)}>Crear un reporte manual</Link>
         <Link className="secondary" to="/mapa" onClick={()=>setQuickWelcome(false)}>Buscar en el mapa</Link>
         <Link className="secondary" to="/asistente" onClick={()=>setQuickWelcome(false)}>Hablar con el asistente</Link>
       </nav>

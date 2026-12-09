@@ -16,3 +16,9 @@ test('Android: hipótesis acumuladas y eventos tardíos no duplican el dictado',
  r.onresult({results:[result('en el parque central')]});
  session.finish();assert.equal(output,'Hay basura en el parque central');
 });
+
+test('Android puede capturar frases sin modo continuo y avisa si el servicio no responde',async()=>{
+ let r,error;class Speech{constructor(){r=this;}start(){}abort(){}}
+ captureSpeech({Speech,continuous:false,responseTimeoutMs:20,onError:e=>error=e});
+ assert.equal(r.continuous,false);await new Promise(resolve=>setTimeout(resolve,40));assert.equal(error,'no-result');
+});

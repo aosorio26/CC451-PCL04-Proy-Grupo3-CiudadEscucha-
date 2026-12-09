@@ -6,6 +6,8 @@ export function captureSpeech({
   onError = () => {},
   silenceMs = 0,
   maxMs = 120000,
+  continuous = !/Android/i.test(globalThis.navigator?.userAgent || ""),
+  responseTimeoutMs = 15000,
 }) {
   let r,
     active = true,
@@ -14,11 +16,13 @@ export function captureSpeech({
     current = "",
     idle,
     limit,
-    restart;
+    restart,
+    responseTimer;
   const clear = () => {
     clearTimeout(idle);
     clearTimeout(limit);
     clearTimeout(restart);
+    clearTimeout(responseTimer);
   };
   const text = () => {
     if (!base) return current;
@@ -48,11 +52,12 @@ export function captureSpeech({
     if (!active) return;
     r = new Speech();
     r.lang = "es-PE";
-    r.continuous = true;
+    r.continuous = continuous;
     r.interimResults = true;
     const session = r;
     r.onresult = (e) => {
       if (!active || r !== session) return;
+      clearTimeout(responseTimer);
       const segments = Array.from(e.results, result => result[0].transcript.trim());
       // Android sometimes returns cumulative hypotheses as separate results.
       current = segments.reduce((all, part) => {
@@ -74,7 +79,7 @@ export function captureSpeech({
       }
     };
     r.onerror = (e) => {
-      if (!active || e.error === "aborted") return;
+      if (!active || r !== session || e.error === "aborted") return;
       if (e.error === "no-speech") {
         if (text() && silenceMs) finish();
         return;
@@ -99,7 +104,12 @@ export function captureSpeech({
   }
   try {
     start();
-    limit = setTimeout(finish, maxMs);
+    if(active) {
+      responseTimer=setTimeout(()=>{
+        if(!text()){abort();onError("no-result");}
+      },responseTimeoutMs);
+      limit = setTimeout(finish, maxMs);
+    }
   } catch {
     abort();
     onError("start");

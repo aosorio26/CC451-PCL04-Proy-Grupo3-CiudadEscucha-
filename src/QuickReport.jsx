@@ -15,6 +15,15 @@ export default function QuickReport() {
   return (
     <>
       <section className="panel">
+        <label className="check ai-consent">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />
+          Autorizo enviar este texto al proveedor de IA
+        </label>
+
         <PetPose className="chat-mascot" pose="guide"/><h1>Cuéntalo una vez. Ajústalo a tu manera.</h1><MascotPicker disabled={busy}/>
         <p>
           Describe qué pasó y dónde. La IA prepara una propuesta; puedes
@@ -29,14 +38,6 @@ export default function QuickReport() {
           />
         </label>
         <Dictate onText={setText} />
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-          />
-          Autorizo enviar este texto al proveedor de IA
-        </label>
         <button
           className="primary"
           disabled={!pet.available || !consent || !text.trim() || busy}
