@@ -74,8 +74,8 @@ export async function createReport(user, payload) {
       if (existing) {if(existing.deleted_at || existing.archived_at)throw Object.assign(new Error('Este reporte ya fue retirado.'),{status:409});return existing;}
     }
     const id = randomUUID();
-    await run("INSERT INTO reports(id,user_id,title,description,category,district,address,lat,lng,urgency,photo,photo_alt,created,request_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", id, user.id, d.title, d.description, d.category, d.district, d.address, d.lat, d.lng, d.urgency, d.photo || null, d.photo_alt, now(), d.request_key || null);
-    await run("INSERT INTO history(report_id,user_id,status,note,created) VALUES(?,?,?,?,?)", id, user.id, "Reportado", "Publicado por el vecino", now());
+    await run("INSERT INTO reports(id,user_id,title,description,category,district,address,lat,lng,urgency,photo,photo_alt,created,request_key,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", id, user.id, d.title, d.description, d.category, d.district, d.address, d.lat, d.lng, d.urgency, d.photo || null, d.photo_alt, now(), d.request_key || null, "En revisión");
+    await run("INSERT INTO history(report_id,user_id,status,note,created) VALUES(?,?,?,?,?)", id, user.id, "En revisión", "Publicado por el vecino", now());
     await run("INSERT INTO follows VALUES(?,?)", user.id, id);
     return await one("SELECT * FROM active_reports WHERE id=?", id);
   });
@@ -102,7 +102,7 @@ export async function updateStatus(user, id, status, note, assigned) {
 
 export function reportPermissions(r,user){
  const active=!r.deleted_at&&!r.archived_at;
- return {delete:!!user&&!r.deleted_at&&(user.role==='administrador'||(active&&user.role==='ciudadano'&&r.user_id===user.id&&r.status==='Reportado'&&!r.operator_intervened&&!r.assigned)),archive:!!user&&active&&['operador','administrador'].includes(user.role)&&r.status==='Resuelto',restore:user?.role==='administrador'&&!!(r.deleted_at||r.archived_at)};
+ return {delete:!!user&&!r.deleted_at&&(user.role==='administrador'||(active&&user.role==='ciudadano'&&r.user_id===user.id&&['Reportado','En revisión'].includes(r.status)&&!r.operator_intervened&&!r.assigned)),archive:!!user&&active&&['operador','administrador'].includes(user.role)&&r.status==='Resuelto',restore:user?.role==='administrador'&&!!(r.deleted_at||r.archived_at)};
 }
 export async function changeLifecycle(user,id,action){
  return transaction(async()=>{

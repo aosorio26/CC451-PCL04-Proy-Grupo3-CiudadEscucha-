@@ -69,5 +69,7 @@ await transaction(async () => {
   for (const statement of schema.split(';').filter(s => s.trim())) await query(statement);
   const lifecycle = readFileSync(new URL('./migrations/004-report-lifecycle.sql', import.meta.url), 'utf8');
   for (const statement of lifecycle.split(';').filter(s => s.trim())) await query(statement);
+  const initialStatus = readFileSync(new URL('./migrations/005-report-initial-status.sql', import.meta.url), 'utf8');
+  for (const statement of initialStatus.split(';').filter(s => s.trim())) await query(statement);
 });
 if (embedded) await query('SET search_path TO ciudad_escucha');

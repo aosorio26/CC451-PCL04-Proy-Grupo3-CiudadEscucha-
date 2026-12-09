@@ -82,6 +82,9 @@ test("publicación requiere confirmación y tiene idempotencia", async () => {
   });
   assert.equal(result.status, 201);
   report = result.data;
+  assert.equal(report.status, "En revisión");
+  const initial = (await lucia("/reports/" + report.id)).data;
+  assert.equal(initial.permissions.delete, true);
   const second = await lucia("/reports", "POST", {
     ...draft,
     confirmed: true
